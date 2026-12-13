@@ -1,0 +1,21 @@
+# Selphy Studio: frame, adjust, AI-extend and print photos on the Canon SELPHY CP1500.
+# Source: https://github.com/snadboy/selphy-studio (private; bedrock is logged in to ghcr).
+#
+# Pinned to a build, NOT :latest -- Dockhand only redeploys on a git change, so to ship
+# a new version bump this tag to the new selphy-studio commit SHA.
+# GEMINI_API_KEY is a secret stack env var held in Dockhand (shareables .env: GEMINI_API_KEY).
+# Must run on a host that can reach the printer on the LAN (192.168.86.34:631).
+services:
+  selphy-studio:
+    image: ghcr.io/snadboy/selphy-studio:f70dacfac6ef9d41fee4ed50425b4479809813e4
+    container_name: selphy-studio
+    restart: unless-stopped
+    environment:
+      - TZ=America/Chicago
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - SELPHY_IPP=http://192.168.86.34:631/ipp/print
+    labels:
+      - "docktail.service.enable=true"
+      - "docktail.service.name=selphy"
+      - "docktail.service.port=8000"
+      - "docktail.service.service-port=443"

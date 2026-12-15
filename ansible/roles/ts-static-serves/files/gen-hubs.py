@@ -531,7 +531,7 @@ HOME_CATEGORIES = [
     ("Network & storage", ["unifi", "unifi-toolkit", "wan-pin", "connector", "technitium",
                            "media", "unas-able", "unas-baker"]),
     ("Automation & workflows", ["semaphore", "windmill"]),
-    ("Apps & personal", ["sbtodos", "pkdb", "pkdb-app", "pwa", "claude", "aoe", "actual",
+    ("Apps & personal", ["sbtodos", "snaps", "pkdb", "pkdb-app", "pwa", "claude", "aoe", "actual",
                          "firefly", "firefly-import", "cents", "simplefin", "termix", "pdf"]),
     ("Games", ["cubeloop", "loopsort", "squadblitz", "crowncrush", "hearts", "sbsave"]),
 ]
@@ -615,6 +615,7 @@ HOME_META = {
     "hearts":               ("https://hearts.swallow-spectrum.ts.net/icons/icon-192.png", "SB Hearts — card game with a coach"),
     "loopsort":             ("https://loopsort.swallow-spectrum.ts.net/icons/icon-192.png", "SB Loop Sort — truck & belt sorting puzzle"),
     "sbtodos":              ("https://sbtodos.swallow-spectrum.ts.net/icons/icon-192.png", "SB Todos — tasks, projects & plans"),
+    "snaps":                ("https://snaps.swallow-spectrum.ts.net/icons/icon-192.png", "Snaps — photo layouts, collages & SELPHY prints"),
     "sbsave":               (SBSAVE_ICON, "SB Save — cloud saves for SB games"),
 }
 

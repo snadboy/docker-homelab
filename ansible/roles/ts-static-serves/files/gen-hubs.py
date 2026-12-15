@@ -615,7 +615,7 @@ HOME_META = {
     "hearts":               ("https://hearts.swallow-spectrum.ts.net/icons/icon-192.png", "SB Hearts — card game with a coach"),
     "loopsort":             ("https://loopsort.swallow-spectrum.ts.net/icons/icon-192.png", "SB Loop Sort — truck & belt sorting puzzle"),
     "sbtodos":              ("https://sbtodos.swallow-spectrum.ts.net/icons/icon-192.png", "SB Todos — tasks, projects & plans"),
-    "snaps":                ("https://snaps.swallow-spectrum.ts.net/icons/icon-192.png", "Snaps — photo layouts, collages & SELPHY prints"),
+    "snaps":                ("https://snaps.swallow-spectrum.ts.net/icons/icon-192.png", "Snaps — photo layouts & prints"),
     "sbsave":               (SBSAVE_ICON, "SB Save — cloud saves for SB games"),
 }
 

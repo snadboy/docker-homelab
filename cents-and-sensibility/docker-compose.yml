@@ -9,7 +9,7 @@
 # Pinned to a build SHA, not :latest; bump the tag to ship a new version.
 services:
   cents:
-    image: ghcr.io/snadboy/cents-and-sensibility:616c946edf31b368846593156019c7e3e46e41b8
+    image: ghcr.io/snadboy/cents-and-sensibility:1bef6534fd05ff1e217b8b6473d975c09bb2008b
     container_name: cents-and-sensibility
     restart: unless-stopped
     depends_on:

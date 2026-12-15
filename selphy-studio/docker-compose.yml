@@ -9,7 +9,7 @@
 # Must run on a host that can reach the printer on the LAN (192.168.86.34:631).
 services:
   selphy-studio:
-    image: ghcr.io/snadboy/selphy-studio:be6292a936b011b9eacf839d33459ff480f8557b
+    image: ghcr.io/snadboy/selphy-studio:db978a78555db0cbc81004290d7fd2c7ea955c82
     container_name: selphy-studio
     restart: unless-stopped
     environment:

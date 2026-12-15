@@ -1,4 +1,7 @@
-# Selphy Studio: frame, adjust, AI-extend and print photos on the Canon SELPHY CP1500.
+# Snaps (first called Selphy Studio): lay out, adjust and AI-fix photos; print on the Canon SELPHY CP1500 or
+# save as an image. Renamed 2026-12-15: only the display name and the address changed. The stack, the container
+# and the volume keep the selphy-studio name (renaming the stack would orphan the data volume).
+# Two addresses, one container: snaps (the current one) and selphy (the old one, kept so bookmarks still work).
 # Source: https://github.com/snadboy/selphy-studio (private; bedrock is logged in to ghcr).
 #
 # Pinned to a build, NOT :latest -- Dockhand only redeploys on a git change, so to ship
@@ -9,7 +12,7 @@
 # Must run on a host that can reach the printer on the LAN (192.168.86.34:631).
 services:
   selphy-studio:
-    image: ghcr.io/snadboy/selphy-studio:db978a78555db0cbc81004290d7fd2c7ea955c82
+    image: ghcr.io/snadboy/selphy-studio:7151b409e4c0904a058111decab25f38397efb6f
     container_name: selphy-studio
     restart: unless-stopped
     environment:
@@ -18,7 +21,7 @@ services:
       - SELPHY_IPP=http://192.168.86.34:631/ipp/print
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
       - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
-      - PUBLIC_URL=https://selphy.swallow-spectrum.ts.net
+      - PUBLIC_URL=https://snaps.swallow-spectrum.ts.net
     volumes:
       - selphy-studio-data:/data
     labels:
@@ -26,6 +29,9 @@ services:
       - "docktail.service.name=selphy"
       - "docktail.service.port=8000"
       - "docktail.service.service-port=443"
+      - "docktail.service.1.name=snaps"
+      - "docktail.service.1.port=8000"
+      - "docktail.service.1.service-port=443"
 
 volumes:
   selphy-studio-data:

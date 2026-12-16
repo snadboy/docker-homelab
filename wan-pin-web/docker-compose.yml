@@ -14,7 +14,6 @@ services:
     ports:
       - "8093:8000"
     labels:
-      - "snadboy.revp.8000.domain=wan-pin.isnadboy.com"
       - "docktail.service.enable=true"
       - "docktail.service.name=wan-pin"
       - "docktail.service.port=8000"

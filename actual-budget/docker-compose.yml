@@ -7,7 +7,6 @@ services:
     image: actualbudget/actual-server:latest
     container_name: actual-budget
     labels:
-      - "snadboy.revp.5006.domain=actual.isnadboy.com"
       - "docktail.service.enable=true"
       - "docktail.service.name=actual"
       - "docktail.service.port=5006"

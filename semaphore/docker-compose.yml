@@ -3,7 +3,6 @@ services:
     image: semaphoreui/semaphore:latest
     container_name: semaphore
     labels:
-      - "snadboy.revp.3002.domain=semaphore.isnadboy.com"
       - "docktail.service.enable=true"
       - "docktail.service.name=semaphore"
       - "docktail.service.port=3000"

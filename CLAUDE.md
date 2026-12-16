@@ -22,7 +22,7 @@ Stacks are managed by **Dockhand** (hawser agents on each host). Push to git →
 > **Retired 2026-07:** Traefik and the **cadre** VM (106, pve-maxwell, stopped, onboot=0).
 > All ingress is Tailscale VIP services (`*.swallow-spectrum.ts.net`, managed by DockTail
 > labels / ts-static-serves). The `*.isnadboy.com` wildcard DNS record is intentionally
-> gone — do not re-add it. `snadboy.revp.*` compose labels are inert leftovers.
+> gone — do not re-add it. The old `snadboy.revp.*` compose labels were removed in Dec 2026; do not re-add them.
 > zigbee2mqtt moved off cadre: house → utilities, laundry + office → edge.
 
 > **edge (VM 120, pve-euler) joined Dockhand 2026-10-27** as env 14 (hawser agent,
@@ -86,11 +86,6 @@ Deploy is then: copy `pwa-appserver/docker-compose.yml` to
 **semaphore** (`semaphore/docker-compose.yml`)
 - Port 3002 on utilities (3000 taken by Dockhand)
 - `SEMAPHORE_ADMIN_PASSWORD` and `SEMAPHORE_ENCRYPTION_KEY` in `.env`
-
-**traefik-http-provider** — RETIRED with Traefik (compose dir kept for history)
-- `dns_search: ["tail65635.ts.net"]` required — container can't resolve Tailscale short hostnames without it
-- Volume: `/var/lib/docker/volumes/traefik-http-provider-config/_data/` on cadre
-- `devs` disabled in `ssh-hosts.yaml`
 
 **plex** (`plex/docker-compose.yml`)
 - Migrated from multivac VM 110 to colossus LXC 107 on 2026-04-10 (multivac was crash-looping due to suspected Intel Raptor Lake Vmin Shift Instability)

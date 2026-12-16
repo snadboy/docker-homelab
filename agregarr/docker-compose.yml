@@ -3,7 +3,6 @@ services:
     image: agregarr/agregarr:latest
     container_name: agregarr
     labels:
-      - "snadboy.revp.7171.domain=agregarr.isnadboy.com"
       - "docktail.service.enable=true"
       - "docktail.service.name=agregarr"
       - "docktail.service.port=7171"

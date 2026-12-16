@@ -10,7 +10,7 @@ Docker Compose stacks for the homelab, deployed via [Dockhand](https://github.co
 | **arr** | agregarr, bazarr, lidarr, maintainerr, overseerr, prowlarr, radarr, sonarr, tautulli, tracearr, wizarr |
 | **fetch** | sabnzbd |
 | **bedrock** | pulse, cube-loop, squad-blitz, crown-crush, kingdom-match, sb-save, hearts |
-| **cadre** | cloudflared-gotify, cloudflare-overseerr, cloudflare-plex, traefik-http-provider (includes traefik) |
+| **edge** | cloudflare-overseerr, cloudflare-plex |
 | **plex** | plex, transcoding-gpu-benchmark |
 
 ## Stacks
@@ -40,7 +40,6 @@ Docker Compose stacks for the homelab, deployed via [Dockhand](https://github.co
 | `peanut/` | utilities | PeaNUT UPS dashboard (NUT on rpi-nut) |
 | `semaphore/` | utilities | Ansible UI, port 3002 |
 | `status-dashboard/` | utilities | Nginx status page |
-| `traefik-http-provider/` | cadre | Traefik reverse proxy + config provider via container discovery |
 | `uptime-kuma/` | utilities | Uptime monitoring |
 
 ### Media Server
@@ -53,7 +52,7 @@ Docker Compose stacks for the homelab, deployed via [Dockhand](https://github.co
 
 | Stack | Host | Description |
 |-------|------|-------------|
-| `zigbee2mqtt/` | cadre, utilities | Zigbee bridge (template — set Z2M_NAME/Z2M_PORT in .env) |
+| `zigbee2mqtt/` | utilities, edge | Zigbee bridge (template — set Z2M_NAME/Z2M_PORT in .env) |
 
 ### Cloudflare Tunnels
 
@@ -61,8 +60,8 @@ Docker Compose stacks for the homelab, deployed via [Dockhand](https://github.co
 |-------|------|-------------|
 | `cloudflared-gotify/` | cadre | Tunnel for Gotify |
 | `cloudflare-dockhand/` | utilities | Tunnel for Dockhand |
-| `cloudflare-overseerr/` | cadre | Tunnel for Overseerr |
-| `cloudflare-plex/` | cadre | Tunnel for Plex |
+| `cloudflare-overseerr/` | edge | Tunnel for Overseerr |
+| `cloudflare-plex/` | edge | Tunnel for Plex |
 
 ### Notifications
 

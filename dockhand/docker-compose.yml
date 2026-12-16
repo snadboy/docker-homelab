@@ -3,7 +3,6 @@ services:
     image: fnsys/dockhand:latest
     container_name: dockhand
     labels:
-      - "snadboy.revp.3000.domain=dockhand.isnadboy.com"
       - "docktail.service.enable=true"
       - "docktail.service.name=dockhand"
       - "docktail.service.port=3000"

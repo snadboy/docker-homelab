@@ -3,7 +3,6 @@ services:
     image: lscr.io/linuxserver/radarr:latest
     container_name: radarr
     labels:
-      - "snadboy.revp.7878.domain=radarr.isnadboy.com"
       - "docktail.service.enable=true"
       - "docktail.service.name=radarr"
       - "docktail.service.port=7878"

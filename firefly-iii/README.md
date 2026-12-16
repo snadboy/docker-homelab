@@ -4,8 +4,8 @@ Personal finance manager with bank sync via SimpleFIN.
 
 ## URLs
 
-- **Main App**: https://firefly.isnadboy.com
-- **Data Importer**: https://firefly-import.isnadboy.com
+- **Main App**: https://firefly.swallow-spectrum.ts.net
+- **Data Importer**: https://firefly-import.swallow-spectrum.ts.net
 
 ## Pre-Deployment
 
@@ -50,7 +50,7 @@ head /dev/urandom | LC_ALL=C tr -dc 'A-Za-z0-9' | head -c 32 && echo
 
 ### 1. Create Admin Account
 
-Navigate to https://firefly.isnadboy.com and register. First user becomes admin.
+Navigate to https://firefly.swallow-spectrum.ts.net and register. First user becomes admin.
 
 ### 2. Generate Importer Access Token
 
@@ -124,7 +124,10 @@ Add to docker-compose.yml:
     depends_on:
       - firefly-iii
     labels:
-      - "snadboy.revp.3000.domain=firefly-ai.isnadboy.com"
+      - "docktail.service.enable=true"
+      - "docktail.service.name=firefly-ai"
+      - "docktail.service.port=3000"
+      - "docktail.service.service-port=443"
     ports:
       - "5012:3000"
     environment:

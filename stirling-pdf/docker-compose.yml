@@ -9,7 +9,6 @@ services:
       - stirling-pdf-config:/configs
       - stirling-pdf-logs:/logs
     labels:
-      - "snadboy.revp.8080.domain=pdf.isnadboy.com"
       - "docktail.service.enable=true"
       - "docktail.service.name=pdf"
       - "docktail.service.port=8080"

@@ -9,7 +9,6 @@ services:
         soft: 65536
         hard: 65536
     labels:
-      - "snadboy.revp.3000.domain=tracearr.isnadboy.com"
       - "docktail.service.enable=true"
       - "docktail.service.name=tracearr"
       - "docktail.service.port=3000"

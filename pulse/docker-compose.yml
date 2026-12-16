@@ -7,7 +7,6 @@ services:
     volumes:
       - pulse_data:/data
     labels:
-      - "snadboy.revp.7655.domain=pulse.isnadboy.com"
       - "docktail.service.enable=true"
       - "docktail.service.name=pulse"
       - "docktail.service.port=7655"

@@ -3,7 +3,6 @@ services:
     image: lscr.io/linuxserver/bazarr:latest
     container_name: bazarr
     labels:
-      - "snadboy.revp.6767.domain=bazarr.isnadboy.com"
       - "docktail.service.enable=true"
       - "docktail.service.name=bazarr"
       - "docktail.service.port=6767"

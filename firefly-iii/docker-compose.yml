@@ -10,7 +10,6 @@ services:
     depends_on:
       - firefly-db
     labels:
-      - "snadboy.revp.8080.domain=firefly.isnadboy.com"
       - "docktail.service.enable=true"
       - "docktail.service.name=firefly"
       - "docktail.service.port=8080"
@@ -76,7 +75,6 @@ services:
     depends_on:
       - firefly-iii
     labels:
-      - "snadboy.revp.8080.domain=firefly-import.isnadboy.com"
       - "docktail.service.enable=true"
       - "docktail.service.name=firefly-import"
       - "docktail.service.port=8080"
@@ -85,7 +83,7 @@ services:
       - "5011:8080"
     environment:
       - FIREFLY_III_URL=http://firefly-iii:8080
-      - VANITY_URL=https://firefly.isnadboy.com
+      - VANITY_URL=https://firefly.swallow-spectrum.ts.net
       - FIREFLY_III_ACCESS_TOKEN=${IMPORTER_ACCESS_TOKEN:-}
       - SIMPLEFIN_TOKEN=${SIMPLEFIN_TOKEN:-}
       - TZ=America/Chicago

@@ -532,7 +532,8 @@ HOME_CATEGORIES = [
                            "media", "unas-able", "unas-baker"]),
     ("Automation & workflows", ["semaphore", "windmill"]),
     ("Apps & personal", ["sbtodos", "snaps", "pkdb", "pkdb-app", "pwa", "claude", "aoe", "actual",
-                         "firefly", "firefly-import", "cents", "simplefin", "termix", "pdf"]),
+                         "firefly", "firefly-import", "cents", "simplefin", "termix", "pdf",
+                         "podcast-studio"]),
     ("Games", ["cubeloop", "loopsort", "squadblitz", "crowncrush", "hearts", "sbsave"]),
 ]
 
@@ -540,6 +541,8 @@ HOME_CATEGORIES = [
 # blurb falls back to where the service actually runs, and a slug the CDN does not
 # have degrades to a letter badge.
 SBSAVE_ICON = ('<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sbsv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7b5cf0"/><stop offset="1" stop-color="#3d2a9e"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#sbsv)"/><path d="M20 45h25a9 9 0 0 0 1-18 13 13 0 0 0-25-3 10.5 10.5 0 0 0-1 21z" fill="#fff"/><path d="M25.5 35.5l5 5 9-10" fill="none" stroke="#e8b923" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>')
+
+PODCAST_STUDIO_ICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34"><rect width="34" height="34" rx="9" fill="#5b3a8c"/><g fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M8 14v6M12.5 10v14M17 13v8M21.5 8v18M26 14v6"/></g></svg>')
 
 # Sites outside the tailnet that belong next to a service here (an account to manage,
 # a vendor console). Listed in HOME_CATEGORIES like any service, linked to the URL,
@@ -617,6 +620,7 @@ HOME_META = {
     "sbtodos":              ("https://sbtodos.swallow-spectrum.ts.net/icons/icon-192.png", "SB Todos — tasks, projects & plans"),
     "snaps":                ("https://snaps.swallow-spectrum.ts.net/icons/icon-192.png", "Snaps — photo layouts & prints"),
     "sbsave":               (SBSAVE_ICON, "SB Save — cloud saves for SB games"),
+    "podcast-studio":       (PODCAST_STUDIO_ICON, "Podcast Studio — process, review and deliver episodes (win-desktop)"),
 }
 
 def tailnet_services():

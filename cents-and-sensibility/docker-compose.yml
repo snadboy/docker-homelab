@@ -9,7 +9,7 @@
 # Pinned to a build SHA, not :latest; bump the tag to ship a new version.
 services:
   cents:
-    image: ghcr.io/snadboy/cents-and-sensibility:0117fcf2018ca6eea946fc802e3cae255e2e32a6
+    image: ghcr.io/snadboy/cents-and-sensibility:3e7e6f13422a2ceb358398028a5740851f25fb3f
     container_name: cents-and-sensibility
     restart: unless-stopped
     depends_on:
@@ -22,7 +22,8 @@ services:
       - SYNC_TIME=${SYNC_TIME:-05:30}
       - TZ=America/Chicago
       - KUMA_PUSH_URL=${KUMA_PUSH_URL:-}
-      # tailnet logins allowed in (comma-separated); everyone else, and tagged devices, get a 403
+      # tailnet logins allowed in (comma-separated); everyone else, and tagged devices, get a 403.
+      # Empty = nobody gets in (the app fails closed)
       - ALLOWED_USERS=${ALLOWED_USERS:-}
       # Home Assistant webhook for bill reminders on the phone (empty = none). A secret: its id is the key
       - HA_NOTIFY_WEBHOOK_URL=${HA_NOTIFY_WEBHOOK_URL:-}
@@ -64,6 +65,43 @@ services:
       retries: 5
     volumes:
       - sense-db:/var/lib/postgresql/data
+    networks:
+      - cents-internal
+
+  # A copy of the data on the NAS, taken once a day after the morning sync: a pg_dump (checked
+  # readable, kept 30 days) and the attached files. cents-deploy.sh writes its own dump here before
+  # each deploy (predeploy-*), which is what cents-rollback.sh restores.
+  cents-backup:
+    image: postgres:16-alpine
+    container_name: cents-backup
+    restart: unless-stopped
+    depends_on:
+      cents-db:
+        condition: service_healthy
+    environment:
+      - PGHOST=cents-db
+      - PGUSER=sense
+      - PGDATABASE=sense
+      - PGPASSWORD=${DB_PASSWORD}
+    volumes:
+      - /mnt/docker/cents/backups:/backups
+      - sense-files:/files:ro
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        while :; do
+          f=/backups/nightly-$$(date -u +%F).dump
+          if [ ! -s "$$f" ] && [ "$$(date -u +%H)" -ge 12 ]; then
+            if pg_dump -Fc -f "$$f.part" && pg_restore -l "$$f.part" > /dev/null && mv "$$f.part" "$$f"; then
+              echo "$$(date -u +%FT%TZ) dumped $$f ($$(du -h "$$f" | cut -f1))"
+              mkdir -p /backups/files && cp -ru /files/. /backups/files/
+              find /backups -maxdepth 1 -name 'nightly-*.dump' -mtime +30 -delete
+            else
+              echo "$$(date -u +%FT%TZ) DUMP FAILED"
+            fi
+          fi
+          sleep 1800
+        done
     networks:
       - cents-internal
 

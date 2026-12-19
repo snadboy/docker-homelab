@@ -10,8 +10,8 @@
 #   ALLOWED_USERS       tailnet logins allowed in, comma-separated. Empty = nobody gets in (fails closed)
 #   ANTHROPIC_API_KEY   Claude's editorial read and show notes (about 23 cents an episode)
 #   GEMINI_API_KEY      the three cover icons
-#   RCLONE_DRIVE_TOKEN  the JSON that `rclone authorize "drive"` prints; Drive access limited to the
-#                       Podcasts folder by ROOT_FOLDER_ID below
+# Google Drive is connected from the site ("Connect Google Drive" on the sign-in screen); the token lives in
+# /data/rclone.conf, not here. Drive access is limited to the Podcasts folder by ROOT_FOLDER_ID below.
 #
 # No published port: the login check trusts the Tailscale-User-Login header, which only DockTail's proxy
 # may set. Chrome (Riverside) needs its sandbox: user namespaces through Playwright's seccomp profile
@@ -21,7 +21,7 @@
 # (DOCKER-PLAN.md phase 4 moves the name here).
 services:
   podcast-studio:
-    image: ghcr.io/snadboy/podcast-studio:f6161315b8017538eb076eeb6ca501b031ff41a6
+    image: ghcr.io/snadboy/podcast-studio:698c65055750cb75bf7b78e584558b212d4f9aee
     container_name: podcast-studio
     hostname: podcast-studio            # Chrome's profile lock names the host; it must not change between runs
     restart: unless-stopped
@@ -46,7 +46,6 @@ services:
       - RCLONE_CONFIG_PODCASTS_SCOPE=drive
       # My Drive > Podcasts > The Deconstructed Woman > Podcasts
       - RCLONE_CONFIG_PODCASTS_ROOT_FOLDER_ID=1-2r5g0puG_sWZvWYSA28aPurMX-WKWHo
-      - RCLONE_CONFIG_PODCASTS_TOKEN=${RCLONE_DRIVE_TOKEN:-}
       - PODCAST_STUDIO_KEEP_AUDIO_DAYS=30
     volumes:
       - podcast-studio-data:/data       # settings, history, Riverside sign-in, Intro/Outro music

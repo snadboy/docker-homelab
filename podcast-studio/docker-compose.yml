@@ -10,8 +10,10 @@
 #   ALLOWED_USERS       tailnet logins allowed in, comma-separated. Empty = nobody gets in (fails closed)
 #   ANTHROPIC_API_KEY   Claude's editorial read and show notes (about 23 cents an episode)
 #   GEMINI_API_KEY      the three cover icons
-# Google Drive is connected from the site ("Connect Google Drive" on the sign-in screen); the token lives in
-# /data/rclone.conf, not here. Drive access is limited to the Podcasts folder by ROOT_FOLDER_ID below.
+# Delivery: finished files go to the NAS drop folder shareables/podcast-outbox (/outbox here); the scheduled task
+# "Podcast Studio pickup" on win-desktop moves them into Google Drive (podcast-studio README, "Delivery through a
+# drop folder"). The studio never signs in to Google. The rclone settings below are kept but off (DELIVERY=outbox):
+# Google refused rclone's shared sign-in and a personal Google app could not be published.
 #
 # No published port: the login check trusts the Tailscale-User-Login header, which only DockTail's proxy
 # may set. Chrome (Riverside) needs its sandbox: user namespaces through Playwright's seccomp profile
@@ -21,7 +23,7 @@
 # (DOCKER-PLAN.md phase 4 moves the name here).
 services:
   podcast-studio:
-    image: ghcr.io/snadboy/podcast-studio:698c65055750cb75bf7b78e584558b212d4f9aee
+    image: ghcr.io/snadboy/podcast-studio:68264a6879246d4ea17b0dd385ef0256d21e75a1
     container_name: podcast-studio
     hostname: podcast-studio            # Chrome's profile lock names the host; it must not change between runs
     restart: unless-stopped
@@ -40,7 +42,8 @@ services:
       - PODCAST_STUDIO_CLAUDE=api
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
-      - PODCAST_STUDIO_DELIVERY=rclone
+      - PODCAST_STUDIO_DELIVERY=outbox
+      - PODCAST_STUDIO_DRIVE=/outbox
       - "PODCAST_STUDIO_RCLONE_REMOTE=podcasts:"
       - RCLONE_CONFIG_PODCASTS_TYPE=drive
       - RCLONE_CONFIG_PODCASTS_SCOPE=drive
@@ -51,6 +54,11 @@ services:
       - podcast-studio-data:/data       # settings, history, Riverside sign-in, Intro/Outro music
       - podcast-studio-work:/work       # episodes, 1.6-1.8 GB each until their audio is removed
       - podcast-studio-models:/models   # speech models (~1.3 GB), fetched on first start
+      - type: bind                      # the drop folder; refuses to start rather than bind an empty local folder
+        source: /mnt/shareables/podcast-outbox
+        target: /outbox
+        bind:
+          create_host_path: false
     labels:
       - "docktail.service.enable=true"
       - "docktail.service.name=podcast-studio-next"

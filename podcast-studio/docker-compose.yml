@@ -27,7 +27,7 @@ services:
     restart: unless-stopped
     init: true                          # reaps ended Chrome processes
     shm_size: 1g
-    cpus: 6                             # leave bedrock's other apps room while an episode processes
+    cpus: 3                             # capped 2026-12-19: pve-maxwell reset under load (~101 C); raise once its cooling is checked
     cap_drop: [ALL]
     cap_add: [SYS_CHROOT]               # Chrome's sandbox chroots; the seccomp profile allows chroot only with it
     security_opt:

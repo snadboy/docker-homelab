@@ -9,7 +9,7 @@
 # Pinned to a build SHA, not :latest; bump the tag to ship a new version.
 services:
   cents:
-    image: ghcr.io/snadboy/cents-and-sensibility:7008c4dae3ef911d33faddc92c1ad6694e3dda93
+    image: ghcr.io/snadboy/cents-and-sensibility:c6c4a2203a7e02bc7c569485e3d4a55ceec68dfa
     container_name: cents-and-sensibility
     restart: unless-stopped
     depends_on:
@@ -25,6 +25,9 @@ services:
       # tailnet logins allowed in (comma-separated); everyone else, and tagged devices, get a 403.
       # Empty = nobody gets in (the app fails closed)
       - ALLOWED_USERS=${ALLOWED_USERS:-}
+      # "Sign in with Google" for a new device (both empty = no Google button). The secret is a secret
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
       # Home Assistant webhook for bill reminders on the phone (empty = none). A secret: its id is the key
       - HA_NOTIFY_WEBHOOK_URL=${HA_NOTIFY_WEBHOOK_URL:-}
       # Claude reads attached statements (empty = attach only)

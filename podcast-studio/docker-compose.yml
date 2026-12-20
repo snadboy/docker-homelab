@@ -23,7 +23,7 @@
 # (DOCKER-PLAN.md phase 4 moves the name here).
 services:
   podcast-studio:
-    image: ghcr.io/snadboy/podcast-studio:68264a6879246d4ea17b0dd385ef0256d21e75a1
+    image: ghcr.io/snadboy/podcast-studio:5c8e8e65edf154d7262d72531f17106858f532c6
     container_name: podcast-studio
     hostname: podcast-studio            # Chrome's profile lock names the host; it must not change between runs
     restart: unless-stopped

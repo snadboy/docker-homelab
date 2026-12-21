@@ -1,0 +1,38 @@
+services:
+  # Listenarr (https://github.com/Listenarrs/Listenarr), the audiobook counterpart
+  # of Sonarr/Radarr, run under the name booksarr. Listenarr publishes only canary
+  # builds (no beta or stable tag yet), so the image is pinned to one: bump the tag
+  # here to update.
+  booksarr:
+    image: ghcr.io/listenarrs/listenarr:canary-1.11.6
+    container_name: booksarr
+    labels:
+      - "docktail.service.enable=true"
+      - "docktail.service.name=booksarr"
+      - "docktail.service.port=4545"
+      - "docktail.service.service-port=443"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - UMASK=022
+      - TZ=America/Chicago
+      - LISTENARR_PUBLIC_URL=https://booksarr.swallow-spectrum.ts.net
+    volumes:
+      - booksarr-data:/app/config
+      - /mnt/media/Audiobooks:/audiobooks
+      - /mnt/docker/downloads:/downloads
+    ports:
+      - 4545:4545
+    restart: unless-stopped
+
+volumes:
+  booksarr-data:
+    external: true
+
+# Explicit subnet, as for lidarr: Docker's default pool is exhausted on arr (see
+# "arr bridge-pool countdown" in CLAUDE.md). Next arr stack: 10.201.2.0/24.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.201.1.0/24

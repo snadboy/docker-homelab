@@ -168,7 +168,11 @@ Deploy is then: copy `pwa-appserver/docker-compose.yml` to
 - Library `/audiobooks` = `/mnt/media/Audiobooks` on arr (new, empty folder on syn-media); downloads `/downloads` = `/mnt/docker/downloads`, the same path as Sonarr/Radarr.
 - Subnet `10.201.1.0/24` (next arr stack: `10.201.2.0/24`).
 - `AuthenticationRequired: false`, like the other arr apps (tailnet/LAN only). The UI still calls itself Listenarr.
-- **Not done:** download client (SABnzbd on fetch), indexers, root folder in the app, `ts-svc: booksarr` Kuma monitor + HA outage-push entry, servarr hub card, a Plex audiobook library.
+- **Wired 2026-12-20:** download client SABnzbd at `sabnzbd.swallow-spectrum.ts.net:443` (SSL), category **`books`** (SAB's existing, otherwise unused one), no remote path mapping (SAB's `/downloads` is the same NAS folder). Indexers imported from Prowlarr (Settings → Indexers → Prowlarr import, `POST /api/v1/indexers/prowlarr/import`): NZBgeek + NZBFinder as Newznab via `https://prowlarr.swallow-spectrum.ts.net/<id>/api`, categories 3000,3030; AnimeTosho skipped by the import. Re-run the import after adding indexers in Prowlarr — Prowlarr cannot push to Listenarr.
+- ⚠️ **Root folder gotchas:** Listenarr creates a default root folder at **`/app`** (inside the container) on first start — it was repointed to `/audiobooks` (`PUT /api/v1/rootfolders/1`). On the NFS share its case-sensitivity probe fails (`root_folder_target_unavailable`), so `caseSensitivityMode: "Sensitive"` is set explicitly.
+- API: header `X-Api-Key`, key in `/app/config/config.json` (`ApiKey`). Unknown paths (incl. `/health`, `/ping`) return the web page with 200 — the real status route is anonymous `GET /api/v1/prowlarr/system/status` → `{"status":"ok",...}`.
+- Monitoring: Kuma **154** `ts-svc: booksarr` (keyword `"status":"ok"` on that route); `sensor.ts_svc_booksarr_status` is in the HA outage-push automation. Hub: servarr Managers card + home Media tile, queue from `GET /api/v1/download/queue` (`items`).
+- **Not done:** a Plex audiobook library.
 
 **wizarr** (`wizarr/docker-compose.yml`) — Plex invitation / user-onboarding portal (added 2026-08-02)
 - `ghcr.io/wizarrrr/wizarr:latest` (v2026.7.1), container port **5690** → host 5690 on arr, external volume `wizarr-data` mounted at `/data` (the entrypoint creates `/data/database`). TS service `wizarr.swallow-spectrum.ts.net` (DockTail); `APP_URL` is baked into compose so generated invite links use the tailnet name.

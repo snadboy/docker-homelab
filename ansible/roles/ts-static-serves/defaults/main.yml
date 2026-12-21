@@ -24,10 +24,6 @@ ts_static_services:
   - { name: media,         target: "https+insecure://192.168.86.27:5001" }    # Synology DSM (syn-media; svc:syn-media collides w/ device)
   - { name: unas-able,     target: "https+insecure://192.168.86.65:443" }     # UNAS Pro Able (hosts shareables)
   - { name: unas-baker,    target: "https+insecure://192.168.86.148:443" }    # UNAS Pro Baker
-  # Static rather than DockTail even though it IS a container: it runs in the
-  # plex LXC (CT 107), which has no Tailscale node and no docktail agent.
-  # Moved off arr 2026-08-05 — arr had no GPU render node, only a qxl display.
-  - { name: gpu-benchmark, target: "http://192.168.86.40:8088" }             # transcode benchmark, plex LXC (Arc iGPU)
   # SLZB-MR1U adapter web UI (SLZB-OS). This is the LIVE Zigbee coordinator —
   # z2m talks to its radio-2 socket on :7638 (ch20), and radio-1 is the Thread
   # radio. It is the ONLY SLZB radio left — the SLZB-06M spares and the

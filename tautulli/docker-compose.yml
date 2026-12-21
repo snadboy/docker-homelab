@@ -3,7 +3,6 @@ services:
     image: lscr.io/linuxserver/tautulli:latest
     container_name: tautulli
     labels:
-      - "snadboy.revp.8181.domain=tautulli.isnadboy.com"
       - "docktail.service.enable=true"
       - "docktail.service.name=tautulli"
       - "docktail.service.port=8181"

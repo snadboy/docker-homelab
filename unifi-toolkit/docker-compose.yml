@@ -10,7 +10,6 @@ services:
     ports:
       - "8000:8000"
     labels:
-      - "snadboy.revp.8000.domain=unifi-toolkit.isnadboy.com"
       - "docktail.service.enable=true"
       - "docktail.service.name=unifi-toolkit"
       - "docktail.service.port=8000"

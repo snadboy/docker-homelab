@@ -7,7 +7,6 @@ services:
     volumes:
       - overseerr-data:/app/config
     labels:
-      - "snadboy.revp.5055.domain=overseerr.isnadboy.com"
       - "docktail.service.enable=true"
       - "docktail.service.name=overseerr"
       - "docktail.service.port=5055"

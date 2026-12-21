@@ -3,7 +3,6 @@ services:
     image: lscr.io/linuxserver/prowlarr:latest
     container_name: prowlarr
     labels:
-      - "snadboy.revp.9696.domain=prowlarr.isnadboy.com"
       - "docktail.service.enable=true"
       - "docktail.service.name=prowlarr"
       - "docktail.service.port=9696"

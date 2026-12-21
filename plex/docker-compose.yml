@@ -17,6 +17,7 @@ services:
       - plex-transcode:/transcode
       - /mnt/multimedia/Movies:/movies:ro
       - /mnt/multimedia/TV:/tv:ro
+      - /mnt/multimedia/Audiobooks:/audiobooks:ro  # booksarr (Listenarr) library
 
 volumes:
   plex-config:

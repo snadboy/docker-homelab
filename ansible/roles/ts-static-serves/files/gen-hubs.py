@@ -24,7 +24,6 @@ SERVARR = [
     ("Indexers",   [("Prowlarr", "prowlarr", "prowlarr")]),
     ("Managers",   [("Sonarr", "sonarr", "sonarr"), ("Radarr", "radarr", "radarr"),
                     ("Lidarr", "lidarr", "lidarr"),
-                    ("Booksarr", "booksarr", "audiobookshelf"),  # Listenarr; no listenarr icon on the CDN
                     ("Bazarr", "bazarr", "bazarr"), ("Agregarr", "agregarr", None)]),
     ("Requests",   [("Overseerr", "overseerr", "overseerr")]),
     ("Access",     [("Wizarr", "wizarr", "wizarr")]),  # Plex invites / user onboarding
@@ -207,8 +206,6 @@ num(){ grep -oE "\"$1\" *: *\"?[0-9]+" | head -1 | grep -oE '[0-9]+$'; }
 k=$(xk sonarr); q=$(curl -s -m6 "http://localhost:8989/api/v3/queue?apikey=$k" | num totalRecords); echo "sonarr|$(code 8989)|queue=${q}"
 k=$(xk radarr); q=$(curl -s -m6 "http://localhost:7878/api/v3/queue?apikey=$k" | num totalRecords); echo "radarr|$(code 7878)|queue=${q}"
 k=$(xk lidarr); q=$(curl -s -m6 "http://localhost:8686/api/v1/queue?apikey=$k" | num totalRecords); echo "lidarr|$(code 8686)|queue=${q}"
-k=$(gx booksarr /app/config/config.json | grep -oE '"ApiKey": *"[^"]+' | sed -E 's/.*"//')
-q=$(curl -s -m6 -H "X-Api-Key: $k" http://localhost:4545/api/v1/download/queue | python3 -c "import sys,json;print(len(json.load(sys.stdin).get('items',[])))" 2>/dev/null); echo "booksarr|$(code 4545)|queue=${q}"
 echo "prowlarr|$(code 9696)|"
 echo "bazarr|$(code 6767)|"
 echo "agregarr|$(code 7171)|"
@@ -241,7 +238,7 @@ def _rate(kbps):
     return f"{kb/1024:.1f} MB/s" if kb >= 1024 else f"{kb:.0f} KB/s"
 
 def _fmt_stat(svc, kv):
-    if svc in ("sonarr", "radarr", "lidarr", "booksarr"):
+    if svc in ("sonarr", "radarr", "lidarr"):
         q = kv.get("queue")
         return f"{q} in queue" if q not in (None, "") else ""
     if svc == "overseerr":
@@ -524,7 +521,7 @@ HOME_CATEGORIES = [
     ("Home & automation", ["ha", "zigbee2mqtt-upstairs", "slzb-upstairs",
                            "homelab-bar", "trmnl"]),
     ("Media", ["plex", "plex-recent", "jellyfin", "tautulli", "sonarr", "radarr",
-               "lidarr", "booksarr", "prowlarr", "bazarr", "sabnzbd", "overseerr", "agregarr", "tracearr",
+               "lidarr", "prowlarr", "bazarr", "sabnzbd", "overseerr", "agregarr", "tracearr",
                "maintainerr", "wizarr", "gpu-benchmark"]),
     ("Virtualization & backup", ["euler", "gauss", "maxwell", "faraday",
                                  "alexandria", "svalbard", "pve-api"]),
@@ -570,7 +567,6 @@ HOME_META = {
     "sonarr":               ("sonarr", "TV"),
     "radarr":               ("radarr", "Movies"),
     "lidarr":               ("lidarr", "Music"),
-    "booksarr":             ("audiobookshelf", "Audiobooks (Listenarr)"),
     "prowlarr":             ("prowlarr", "Indexers"),
     "bazarr":               ("bazarr", "Subtitles"),
     "sabnzbd":              ("sabnzbd", "Usenet downloader"),
@@ -1353,7 +1349,7 @@ def _live_stats():
                 tone = "warn"
             tiles[svc] = (text, tone)
         n, n_up = len(status), sum(1 for v in status.values() if v.get("up"))
-        queues = [q for q in (kvint("sonarr", "queue"), kvint("radarr", "queue"), kvint("lidarr", "queue"), kvint("booksarr", "queue")) if q is not None]
+        queues = [q for q in (kvint("sonarr", "queue"), kvint("radarr", "queue"), kvint("lidarr", "queue")) if q is not None]
         queue = sum(queues) if queues else None
         pending, leaving = kvint("overseerr", "pending"), kvint("maintainerr", "leaving")
         summary["Media"] = [

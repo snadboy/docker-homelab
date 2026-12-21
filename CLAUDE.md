@@ -13,7 +13,7 @@ Stacks are managed by **Dockhand** (hawser agents on each host). Push to git →
 | Host | Dockhand Env ID | Connection | Key Stacks |
 |------|-----------------|------------|------------|
 | utilities | 1 ("Utilities") | local socket — Dockhand runs on utilities itself, no agent needed | semaphore, uptime-kuma, dockhand, gotify, homepage, beszel hub |
-| arr | 3 | hawser-edge agent | sonarr, radarr, lidarr, booksarr, prowlarr, overseerr, tautulli, agregarr, tracearr, bazarr, maintainerr, wizarr |
+| arr | 3 | hawser-edge agent | sonarr, radarr, lidarr, prowlarr, overseerr, tautulli, agregarr, tracearr, bazarr, maintainerr, wizarr |
 | plex | 8 | hawser-edge agent | plex, transcoding-gpu-benchmark |
 | bedrock | 11 | hawser-edge agent | stirling-pdf, the SB game/PWA stacks (sb-todos, sb-save, hearts, …), **selphy-studio** (id 44, added 2026-12-12; needs LAN access to the SELPHY printer) — pwa-appserver/windmill/pulse are NOT Dockhand stacks, see the warning below |
 | fetch | 12 | hawser-edge agent | sabnzbd |
@@ -153,21 +153,10 @@ Deploy is then: copy `pwa-appserver/docker-compose.yml` to
 - Download client: SABnzbd via the Tailscale Service on 443 + SSL, same as Sonarr/Radarr, category **`audio`** (SAB's stock category; there is no `music` category). No remote path mapping: `/downloads` is the same share in both containers.
 - Indexers come from **Prowlarr** (application id 8, full sync, categories 3000-3060). Only NZBFinder and NZBgeek carry audio; AnimeTosho is not synced.
 - API is **v1**, not v3 (`/api/v1/...`). Key: see shareables .env `LIDARR_API_KEY`, `LIDARR_URL`.
-- **Explicit network subnet `10.201.0.0/24`** in the compose, so this stack did not take a slot from the bridge-pool countdown below. Reuse the next `10.201.x.0/24` for further arr stacks (booksarr has `.1`) until `default-address-pools` is set.
+- **Explicit network subnet `10.201.0.0/24`** in the compose, so this stack did not take a slot from the bridge-pool countdown below. Reuse the next `10.201.x.0/24` for further arr stacks until `default-address-pools` is set.
 - On the servarr hub (Managers card, queue count) and the home index via `gen-hubs.py`.
 - **Seerr (the `overseerr` container, v3.5.2) has no Lidarr support** — `GET /api/v1/settings/lidarr` is 404 where `/settings/radarr` is 401. Music cannot be requested through it.
 - **Not done:** no `ts-svc: lidarr` Kuma monitor and no entry in the HA outage-push automation yet.
-
-**booksarr** (`booksarr/docker-compose.yml`) — Listenarr, the audiobook manager, under the name the user chose (added 2026-12-20)
-- `ghcr.io/listenarrs/listenarr:canary-1.11.6`, **pinned**: Listenarr publishes only `canary` builds (its README's `beta`/`stable` tags don't exist yet), so update by bumping the tag. Port **4545**, external volume `booksarr-data` at `/app/config` (`config.json` holds the API key). Dockhand env **3** (arr), git_stacks id **46**. DockTail service `booksarr.swallow-spectrum.ts.net` (auto-approved).
-- Library `/audiobooks` = `/mnt/media/Audiobooks` on arr (new, empty folder on syn-media); downloads `/downloads` = `/mnt/docker/downloads`, the same path as Sonarr/Radarr.
-- Subnet `10.201.1.0/24` (next arr stack: `10.201.2.0/24`).
-- `AuthenticationRequired: false`, like the other arr apps (tailnet/LAN only). The UI still calls itself Listenarr.
-- **Wired 2026-12-20:** download client SABnzbd at `sabnzbd.swallow-spectrum.ts.net:443` (SSL), category **`books`** (SAB's existing, otherwise unused one), no remote path mapping (SAB's `/downloads` is the same NAS folder). Indexers imported from Prowlarr (Settings → Indexers → Prowlarr import, `POST /api/v1/indexers/prowlarr/import`): NZBgeek + NZBFinder as Newznab via `https://prowlarr.swallow-spectrum.ts.net/<id>/api`, categories 3000,3030; AnimeTosho skipped by the import. Re-run the import after adding indexers in Prowlarr — Prowlarr cannot push to Listenarr.
-- ⚠️ **Root folder gotchas:** Listenarr creates a default root folder at **`/app`** (inside the container) on first start — it was repointed to `/audiobooks` (`PUT /api/v1/rootfolders/1`). On the NFS share its case-sensitivity probe fails (`root_folder_target_unavailable`), so `caseSensitivityMode: "Sensitive"` is set explicitly.
-- API: header `X-Api-Key`, key in `/app/config/config.json` (`ApiKey`). Unknown paths (incl. `/health`, `/ping`) return the web page with 200 — the real status route is anonymous `GET /api/v1/prowlarr/system/status` → `{"status":"ok",...}`.
-- Monitoring: Kuma **154** `ts-svc: booksarr` (keyword `"status":"ok"` on that route); `sensor.ts_svc_booksarr_status` is in the HA outage-push automation. Hub: servarr Managers card + home Media tile, queue from `GET /api/v1/download/queue` (`items`).
-- **Not done:** a Plex audiobook library.
 
 **wizarr** (`wizarr/docker-compose.yml`) — Plex invitation / user-onboarding portal (added 2026-08-02)
 - `ghcr.io/wizarrrr/wizarr:latest` (v2026.7.1), container port **5690** → host 5690 on arr, external volume `wizarr-data` mounted at `/data` (the entrypoint creates `/data/database`). TS service `wizarr.swallow-spectrum.ts.net` (DockTail); `APP_URL` is baked into compose so generated invite links use the tailnet name.

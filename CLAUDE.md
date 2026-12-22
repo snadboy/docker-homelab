@@ -13,13 +13,13 @@ Stacks are managed by **Dockhand** (hawser agents on each host). Push to git →
 | Host | Dockhand Env ID | Connection | Key Stacks |
 |------|-----------------|------------|------------|
 | utilities | 1 ("Utilities") | local socket — Dockhand runs on utilities itself, no agent needed | semaphore, uptime-kuma, dockhand, gotify, homepage, beszel hub |
-| arr | 3 | hawser-edge agent | sonarr, radarr, lidarr, prowlarr, overseerr, tautulli, agregarr, tracearr, bazarr, maintainerr, wizarr |
-| plex | 8 | hawser-edge agent | plex, transcoding-gpu-benchmark |
-| bedrock | 11 | hawser-edge agent | stirling-pdf, the SB game/PWA stacks (sb-todos, sb-save, hearts, …), **selphy-studio** (id 44, added 2026-12-12; needs LAN access to the SELPHY printer) — pwa-appserver/windmill/pulse are NOT Dockhand stacks, see the warning below |
+| arr | 3 | hawser-edge agent | sonarr, radarr, lidarr, prowlarr, overseerr, tautulli, agregarr, tracearr, bazarr, maintainerr |
+| plex | 8 | hawser-edge agent | plex |
+| bedrock | 11 | hawser-edge agent | stirling-pdf, the SB game/PWA stacks (sb-todos, sb-save, cube-loop, …), **selphy-studio** (id 44, added 2026-12-12; needs LAN access to the SELPHY printer) — pwa-appserver/windmill/pulse are NOT Dockhand stacks, see the warning below |
 | fetch | 12 | hawser-edge agent | sabnzbd |
 | edge | 14 | hawser-edge agent | cloudflare-plex, cloudflare-overseerr |
 
-> **Retired 2026-07:** Traefik and the **cadre** VM (106, pve-maxwell, stopped, onboot=0).
+> **Retired 2026-07:** Traefik and the **cadre** VM (106, pve-maxwell). The VM was deleted 2026-12-21.
 > All ingress is Tailscale VIP services (`*.swallow-spectrum.ts.net`, managed by DockTail
 > labels / ts-static-serves). The `*.isnadboy.com` wildcard DNS record is intentionally
 > gone — do not re-add it. The old `snadboy.revp.*` compose labels were removed in Dec 2026; do not re-add them.
@@ -137,13 +137,6 @@ Deploy is then: copy `pwa-appserver/docker-compose.yml` to
 - **v3 config gotcha:** the delete flags (`listExclusions`/`forceSeerr`/`arrAction`/`deleteAfterDays`) live on the **`collection`** table, NOT `rule_group`. `GET /api/rules` reads rule_group and shows them as `None` — read the `collection` table in `maintainerr.sqlite` (`docker cp maintainerr:/opt/data/maintainerr.sqlite`) for authoritative values.
 - **One-time live purge (2026-07-28, grace bypassed just this once):** deleted **464 titles / ~9.7 TB** (316 movies via Radarr 1508→1192; 148 shows via Sonarr 993→845; TV 71→65.4 TB, Movies 20→16.0 TB). Driven **item-by-item** via `POST /api/collections/media/handle` `{collectionId, mediaId=ratingKey}` — this per-item endpoint **ignores grace** and deletes now, so the 30-day setting was never changed (no config to restore). 53 stale "ghost" rows (dead ratingKeys from a Plex rescan; content lives under new keys) returned `removed-missing` and freed nothing — expect ~10% of any tracked count to be such ghosts. Import-list exclusions written (Radarr 318 / Sonarr 393): to recover a deleted title, remove its exclusion in *arr before re-requesting or Seerr silently refuses the re-grab. Radarr/Sonarr **recycleBin is empty** → deletes are permanent unlinks, space freed immediately. After a bulk delete, run ONE full Plex section scan + emptyTrash per section (per-item Connect scans coalesce/drop).
 
-**transcoding-gpu-benchmark** (`transcoding-gpu-benchmark/docker-compose.yml`) — SpaceinvaderOne's 4K transcode benchmark. **Runs on the plex LXC (CT 107 on pve-euler)** — added to arr 2026-08-04, **moved to plex 2026-08-05.**
-- `spaceinvaderone/transcoding-gpu-benchmark:latest`, WebUI on **8088**, external volume `tgb-config` (~1.8 GB of test clips pulled on first run), `tmpfs /ramdisk` 512m, `devices: /dev/dri:/dev/dri`. Dockhand env **8** (plex), git_stacks id 28.
-- **Why it moved:** arr's sole DRM node was `card1` on the **qxl** driver (QEMU's virtual display) with no `renderD*` node — nothing to encode with, so no GPU test was possible at all; it logged `detected GPUs: QEMU Virtual CPU version 2.5+` (the CPU). On the plex LXC it logs `detected GPUs: Meteor Lake-P [Intel Arc Graphics], Intel(R) Core(TM) Ultra 7 155H` — the real iGPU, via `/dev/dri/renderD128` on the **i915** driver.
-- ⚠️ **It contends with Plex for that same iGPU.** The benchmark saturates the GPU by design, so a run will degrade or stall live Plex hardware transcodes. Run it when nobody is watching.
-- ⚠️ **Exposure is the STATIC serve path, not DockTail** — plex-lxc has no Tailscale node and no docktail agent. `gpu-benchmark` lives in `ansible/roles/ts-static-serves/defaults/main.yml` targeting `http://192.168.86.40:8088`, advertised by tsvc-able / tsvc-baker (same as `plex` itself). The service name was kept across the move so the URL, the `ts-svc: gpu-benchmark` Kuma monitor and the servarr hub card all survived.
-- The servarr hub probes it with a direct LAN `http://192.168.86.40:8088/` call from the advertiser (`_http_up` in `gen-hubs.py`), not over SSH like the docker-host apps — there is no Tailscale node to SSH into.
-
 **lidarr** (`lidarr/docker-compose.yml`) — music manager, the Sonarr/Radarr counterpart (added 2026-11-26)
 - `lscr.io/linuxserver/lidarr:latest` (3.1.6 at install), port **8686**, external volume `lidarr-data`. Dockhand env **3** (arr), git_stacks id **43**. DockTail service `lidarr.swallow-spectrum.ts.net`.
 - Root folder `/music` = `/mnt/media/Music` on arr = `/volume1/multimedia/Music` on syn-media (33 artist folders, ripped CDs from 2019). Root-folder defaults are **monitor: none** for both existing and new items.
@@ -157,14 +150,6 @@ Deploy is then: copy `pwa-appserver/docker-compose.yml` to
 - On the servarr hub (Managers card, queue count) and the home index via `gen-hubs.py`.
 - **Seerr (the `overseerr` container, v3.5.2) has no Lidarr support** — `GET /api/v1/settings/lidarr` is 404 where `/settings/radarr` is 401. Music cannot be requested through it.
 - **Not done:** no `ts-svc: lidarr` Kuma monitor and no entry in the HA outage-push automation yet.
-
-**wizarr** (`wizarr/docker-compose.yml`) — Plex invitation / user-onboarding portal (added 2026-08-02)
-- `ghcr.io/wizarrrr/wizarr:latest` (v2026.7.1), container port **5690** → host 5690 on arr, external volume `wizarr-data` mounted at `/data` (the entrypoint creates `/data/database`). TS service `wizarr.swallow-spectrum.ts.net` (DockTail); `APP_URL` is baked into compose so generated invite links use the tailnet name.
-- **First run is unconfigured** — visit the URL and complete `/setup/` (create admin, then connect the Plex server) before handing out invites.
-- **API key** (see shareables .env: `WIZARR_API_KEY`, `WIZARR_URL`). Header is `X-API-Key`; `GET /api/status` → `{users, invites, pending, expired}`, plus `/api/users` and `/api/invitations`. Swagger at `/api/docs/`.
-- ⚠️ Wizarr stores only a bcrypt `key_hash` in the `api_key` table — **the plaintext key cannot be recovered from the container** (unlike every *arr app, whose key sits in a readable config). Losing it means minting a new one in the UI. A second copy lives at `~snadboy/.wizarr-api-key` on arr (mode 600) so the servarr hub probe can read it locally; recreate that file after any arr rebuild.
-- Listed on the **servarr hub** (`home.swallow-spectrum.ts.net/#servarr`) under an "Access" card — shows pending-invite count, falling back to user count. See `ansible/roles/ts-static-serves/files/gen-hubs.py`.
-- ⚠️ Docker's default `172.17–172.31` bridge pool is **exhausted on arr**, so `wizarr_default` fell through to `192.168.0.0/20`. **This is now 4 stacks away from breaking arr's LAN routing** — see the countdown below.
 
 > ### ⚠️ arr bridge-pool countdown — 5 stacks to a LAN collision
 > With `172.17–172.31` exhausted, every new stack on arr takes the next `192.168.x.0/20`:
@@ -272,7 +257,7 @@ Located in `ansible/` subdirectory, used by Semaphore.
 
 This repo root is the working directory for a Remote Control topic session covering
 media acquisition (sonarr, radarr, prowlarr, bazarr, sabnzbd, overseerr, agregarr,
-tracearr, maintainerr, wizarr). Most arr work is **API calls via skills**, not editing
+tracearr, maintainerr). Most arr work is **API calls via skills**, not editing
 these compose files.
 
 > Sessions rooted in `plex/`, `home-assistant/`, and `unifi-toolkit/` inherit this file

@@ -6,12 +6,12 @@ Docker Compose stacks for the homelab, deployed via [Dockhand](https://github.co
 
 | Host | Stacks |
 |------|--------|
-| **utilities** | actual-budget, dockhand, peanut, firefly-iii, gotify, homepage, semaphore, status-dashboard, termix, unifi-toolkit, uptime-kuma |
-| **arr** | agregarr, bazarr, lidarr, maintainerr, overseerr, prowlarr, radarr, sonarr, tautulli, tracearr, wizarr |
+| **utilities** | actual-budget, dockhand, peanut, firefly-iii, gotify, homepage, semaphore, status-dashboard, termix, uptime-kuma |
+| **arr** | agregarr, bazarr, lidarr, maintainerr, overseerr, prowlarr, radarr, sonarr, tautulli, tracearr |
 | **fetch** | sabnzbd |
-| **bedrock** | pulse, cube-loop, squad-blitz, crown-crush, kingdom-match, sb-save, hearts |
+| **bedrock** | pulse, cube-loop, sb-save |
 | **edge** | cloudflare-overseerr, cloudflare-plex |
-| **plex** | plex, transcoding-gpu-benchmark |
+| **plex** | plex |
 
 ## Stacks
 
@@ -28,8 +28,6 @@ Docker Compose stacks for the homelab, deployed via [Dockhand](https://github.co
 | `sonarr/` | arr | TV series management |
 | `tautulli/` | arr | Plex statistics and monitoring |
 | `tracearr/` | arr | Media tracking |
-| `transcoding-gpu-benchmark/` | plex | 4K transcode benchmark (SpaceinvaderOne) — uses the Arc iGPU; TS service `gpu-benchmark` via the static serve path |
-| `wizarr/` | arr | Plex invitation / user onboarding portal |
 
 ### Infrastructure
 
@@ -58,7 +56,6 @@ Docker Compose stacks for the homelab, deployed via [Dockhand](https://github.co
 
 | Stack | Host | Description |
 |-------|------|-------------|
-| `cloudflared-gotify/` | cadre | Tunnel for Gotify |
 | `cloudflare-dockhand/` | utilities | Tunnel for Dockhand |
 | `cloudflare-overseerr/` | edge | Tunnel for Overseerr |
 | `cloudflare-plex/` | edge | Tunnel for Plex |
@@ -75,15 +72,10 @@ Docker Compose stacks for the homelab, deployed via [Dockhand](https://github.co
 |-------|------|-------------|
 | `actual-budget/` | utilities | Budgeting tool |
 | `cube-loop/` | bedrock | Cube Loop puzzle game PWA — `cubeloop.swallow-spectrum.ts.net` (Dockhand stack) |
-| `squad-blitz/` | bedrock | Squad Blitz runner-shooter game PWA — `squadblitz.swallow-spectrum.ts.net` (Dockhand stack) |
-| `crown-crush/` | bedrock | SB Crown Crush match-3 game PWA — `crowncrush.swallow-spectrum.ts.net` (Dockhand stack) |
-| `kingdom-match/` | bedrock | SB Kingdom Match match-3 + castle restoration PWA — `kingdommatch.swallow-spectrum.ts.net` (Dockhand stack) |
-| `hearts/` | bedrock | SB Hearts card game PWA (CPU levels + teaching coach) — `hearts.swallow-spectrum.ts.net` (Dockhand stack) |
 | `sb-save/` | bedrock | Cloud saves for the SB games (Tailscale identity) — `sbsave.swallow-spectrum.ts.net` (Dockhand stack, volume `sb-save-data`) |
 | `firefly-iii/` | utilities | Financial management |
 | `pulse/` | bedrock | Proxmox cluster monitoring (requires agents on PVE/PBS nodes) |
 | `termix/` | utilities | Web terminal |
-| `unifi-toolkit/` | utilities | UniFi network tools |
 
 ## Other Directories
 

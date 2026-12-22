@@ -26,11 +26,9 @@ SERVARR = [
                     ("Lidarr", "lidarr", "lidarr"),
                     ("Bazarr", "bazarr", "bazarr"), ("Agregarr", "agregarr", None)]),
     ("Requests",   [("Overseerr", "overseerr", "overseerr")]),
-    ("Access",     [("Wizarr", "wizarr", "wizarr")]),  # Plex invites / user onboarding
     ("Download",   [("SABnzbd", "sabnzbd", "sabnzbd")]),
     ("Monitoring", [("Tautulli", "tautulli", "tautulli"), ("Tracearr", "tracearr", None)]),
     ("Retention",  [("Maintainerr", "maintainerr", "maintainerr")]),  # "Leaving Soon"
-    ("Tools",      [("GPU Benchmark", "gpu-benchmark", None)]),  # 4K transcode benchmark
 ]
 
 # Docker hosts: (host, node-or-None, access) access = ("ssh",user,host) | ("pct",pvehost,vmid)
@@ -192,12 +190,6 @@ def collect_proxmox():
 # nothing is copied onto the advertiser VM or into the repo. All *arr apps live on
 # `arr`; SABnzbd on `fetch`. Icon-only apps (Prowlarr/Bazarr/Agregarr/Tracearr)
 # get an up/down dot but no metric.
-#
-# Wizarr is the one exception to "read the key out of the container": it stores
-# only a bcrypt `key_hash`, so the plaintext key can't be recovered from /data.
-# Its key lives in `~snadboy/.wizarr-api-key` on `arr` (mode 600, also recorded in
-# shareables .env as WIZARR_API_KEY). If that file goes missing after a rebuild the
-# probe degrades to an up/down dot — it never reports Wizarr as down.
 _PROBE_ARR = r'''
 gx(){ docker exec "$1" cat "$2" 2>/dev/null; }
 xk(){ gx "$1" /config/config.xml | grep -oiE '<ApiKey>[^<]+' | sed 's/<ApiKey>//i'; }
@@ -214,9 +206,6 @@ k=$(gx overseerr /app/config/settings.json | grep -oE '"apiKey": *"[^"]+' | head
 p=$(curl -s -m6 -H "X-Api-Key: $k" http://localhost:5055/api/v1/request/count | num pending); echo "overseerr|$(code 5055)|pending=${p}"
 k=$(gx tautulli /config/config.ini | grep -E '^api_key' | head -1 | sed 's/.*= *//')
 s=$(curl -s -m6 "http://localhost:8181/api/v2?apikey=$k&cmd=get_activity&out_type=json" | num stream_count); echo "tautulli|$(code 8181)|streams=${s}"
-k=$(cat "$HOME/.wizarr-api-key" 2>/dev/null)
-w=$(curl -s -m6 -H "X-API-Key: $k" http://localhost:5690/api/status)
-echo "wizarr|$(code 5690)|users=$(printf '%s' "$w" | num users);pending=$(printf '%s' "$w" | num pending)"
 l=$(curl -s -m6 http://localhost:6246/api/collections | python3 -c "import sys,json;d=json.load(sys.stdin);print(sum(c.get('mediaCount',0) for c in d if str(c.get('title','')).lower().startswith('leaving soon') and c.get('isActive')))" 2>/dev/null)
 echo "maintainerr|$(code 6246)|leaving=${l}"
 '''
@@ -252,11 +241,6 @@ def _fmt_stat(svc, kv):
     if svc == "maintainerr":
         l = kv.get("leaving")
         return f"{l} leaving soon" if l not in (None, "") else ""
-    if svc == "wizarr":
-        p, u = kv.get("pending"), kv.get("users")
-        if p not in (None, "", "0"):
-            return f"{p} invite{'' if p == '1' else 's'} pending"
-        return f"{u} user{'' if u == '1' else 's'}" if u not in (None, "") else ""
     if svc == "sabnzbd":
         st = kv.get("status", "")
         if st == "Downloading":
@@ -284,25 +268,10 @@ def _parse_probe(out):
         res[svc] = {"up": bool(code) and code != "000", "stat": _fmt_stat(svc, kv), "kv": kv}
     return res
 
-# gpu-benchmark is the one servarr app not on a docker host we SSH into: it runs
-# in the plex LXC (CT 107), which has no Tailscale node. The advertiser can reach
-# it directly on the LAN, so probe it locally instead of over SSH.
-GPU_BENCH_URL = "http://192.168.86.40:8088/"
-
-def _http_up(url, timeout=6):
-    try:
-        urllib.request.urlopen(urllib.request.Request(url, method="GET"), timeout=timeout)
-        return True
-    except urllib.error.HTTPError:
-        return True   # any HTTP response means it is serving
-    except Exception:
-        return False
-
 def servarr_status():
     st = {}
     st.update(_parse_probe(ssh("arr", _PROBE_ARR, user="snadboy", timeout=50)))
     st.update(_parse_probe(ssh("fetch", _PROBE_FETCH, user="snadboy", timeout=30)))
-    st["gpu-benchmark"] = {"up": _http_up(GPU_BENCH_URL), "stat": ""}
     return st
 
 # ---------- servarr ----------
@@ -327,7 +296,7 @@ def docker_ps(access):
             rows.append((p[0], p[1], p[2] if len(p) > 2 else ""))
     return rows
 
-DOCKHAND_HOSTS = {"utilities", "arr", "fetch", "cadre", "bedrock", "plex-lxc"}
+DOCKHAND_HOSTS = {"utilities", "arr", "fetch", "bedrock", "plex-lxc"}
 
 def collect_containers():
     # rows is None for an unreachable host -- the modal shows it as such rather
@@ -522,19 +491,19 @@ HOME_CATEGORIES = [
                            "homelab-bar", "trmnl"]),
     ("Media", ["plex", "plex-recent", "jellyfin", "tautulli", "sonarr", "radarr",
                "lidarr", "prowlarr", "bazarr", "sabnzbd", "overseerr", "agregarr", "tracearr",
-               "maintainerr", "wizarr", "gpu-benchmark"]),
+               "maintainerr"]),
     ("Virtualization & backup", ["euler", "gauss", "maxwell", "faraday",
                                  "alexandria", "svalbard", "pve-api"]),
     ("Containers & monitoring", ["dockhand", "beszel", "pulse",
                                  "uptime-kuma", "gotify", "bulletin", "peanut",
                                  "infra-test"]),
-    ("Network & storage", ["unifi", "unifi-toolkit", "wan-pin", "connector", "technitium",
+    ("Network & storage", ["unifi", "wan-pin", "connector", "technitium",
                            "media", "unas-able", "unas-baker"]),
     ("Automation & workflows", ["semaphore", "windmill"]),
     ("Apps & personal", ["sbtodos", "snaps", "pkdb", "pkdb-app", "pwa", "claude", "aoe", "actual",
                          "firefly", "firefly-import", "cents", "simplefin", "termix", "pdf",
                          "podcast-studio"]),
-    ("Games", ["cubeloop", "loopsort", "squadblitz", "crowncrush", "hearts", "sbsave"]),
+    ("Games", ["cubeloop", "sbsave"]),
 ]
 
 # service -> (dashboard-icons slug or None, blurb). A missing entry is fine: the
@@ -574,8 +543,6 @@ HOME_META = {
     "agregarr":             (None, "Plex collection management"),
     "tracearr":             (None, "arr activity trace"),
     "maintainerr":          ("maintainerr", "Library retention / Leaving Soon"),
-    "wizarr":               ("wizarr", "Plex invites and onboarding"),
-    "gpu-benchmark":        (None, "4K transcode benchmark (Arc iGPU)"),
     "euler":                ("proxmox", "Proxmox VE node"),
     "gauss":                ("proxmox", "Proxmox VE node"),
     "maxwell":              ("proxmox", "Proxmox VE node"),
@@ -591,7 +558,6 @@ HOME_META = {
     "bulletin":             (None, "Homelab bulletin board"),
     "peanut":               (None, "NUT / UPS dashboard"),
     "unifi":                ("unifi", "UniFi Network controller"),
-    "unifi-toolkit":        ("unifi", "UniFi helper tools"),
     "wan-pin":              (None, "Pin a client to a WAN uplink"),
     "connector":            ("tailscale", "App connector usage — traffic routed per site"),
     "technitium":           ("technitium", "DNS server"),
@@ -613,10 +579,6 @@ HOME_META = {
     "termix":               (None, "Web terminal"),
     "pdf":                  ("stirling-pdf", "Stirling PDF tools"),
     "cubeloop":             ("https://cubeloop.swallow-spectrum.ts.net/icons/icon-192.png", "SB Cube Loop — loop-sort puzzle"),
-    "squadblitz":           ("https://squadblitz.swallow-spectrum.ts.net/icons/icon-192.png", "SB Squad Blitz — gate runner shooter"),
-    "crowncrush":           ("https://crowncrush.swallow-spectrum.ts.net/icons/icon-192.png", "SB Crown Crush — match-3"),
-    "hearts":               ("https://hearts.swallow-spectrum.ts.net/icons/icon-192.png", "SB Hearts — card game with a coach"),
-    "loopsort":             ("https://loopsort.swallow-spectrum.ts.net/icons/icon-192.png", "SB Loop Sort — truck & belt sorting puzzle"),
     "sbtodos":              ("https://sbtodos.swallow-spectrum.ts.net/icons/icon-192.png", "SB Todos — tasks, projects & plans"),
     "snaps":                ("https://snaps.swallow-spectrum.ts.net/icons/icon-192.png", "Snaps — photo layouts & prints"),
     "sbsave":               (SBSAVE_ICON, "SB Save — cloud saves for SB games"),

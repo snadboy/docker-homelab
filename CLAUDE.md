@@ -290,7 +290,7 @@ question is usually one of them, not a person:
 | 2 h | `f/plex/plex_dup_merge` · `f/plex/recently_added` |
 | 3×/day | `f/plex/maintainerr_edition_pill_sync` · `f/plex/maintainerr_partial_watch_guard` |
 | daily 04:30 | `f/plex/maintenance` |
-| daily 07:00 CT | `f/plex/arr_queue_scan` (read-only: SB Notify alert `arr:queue` when a Sonarr/Radarr download is flagged, paused or stuck 24 h; silent when clean). Reads the `queue-fixes` page) |
+| daily 07:00 CT | `f/plex/arr_queue_scan` (read-only: SB Notify alert `arr:queue` when a Sonarr/Radarr download is flagged, paused or stuck 24 h; silent when clean; reads the `queue-fixes` page) |
 
 Plus `plex-stereo` every 6 h on the Plex LXC (adds AAC 2.0 to new multichannel-only
 media), and Maintainerr's own auto-delete rules. Check

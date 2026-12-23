@@ -1,0 +1,44 @@
+:root {
+  --bg: #f3f6f7; --card: #ffffff; --text: #17252a; --muted: #52666d; --line: #ccd7db;
+  --accent: #0f5c6e; --on-accent: #ffffff; --warn: #8a4b00; --danger: #a42a1f; --on-danger: #ffffff;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #0f181b; --card: #18252a; --text: #e6eef0; --muted: #a0b3ba; --line: #33464d;
+  --accent: #7fd0e2; --on-accent: #06242c; --warn: #ffc06b; --danger: #ff9d91; --on-danger: #3a0803;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f181b; --card: #18252a; --text: #e6eef0; --muted: #a0b3ba; --line: #33464d;
+    --accent: #7fd0e2; --on-accent: #06242c; --warn: #ffc06b; --danger: #ff9d91; --on-danger: #3a0803;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.5 system-ui, sans-serif; }
+header, main { max-width: 44rem; margin: 0 auto; padding: 1rem; }
+header { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: space-between; align-items: center; padding-bottom: 0; }
+h1 { font-size: 1.5rem; line-height: 1.2; margin: 0; }
+h2 { font-size: 1.15rem; line-height: 1.3; margin: 0; overflow-wrap: anywhere; }
+p { margin: .5rem 0 0; }
+.tools { display: flex; gap: .5rem; }
+button, select { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: .5rem; padding: .5rem .75rem; min-height: 2.75rem; }
+button { cursor: pointer; }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#summary { color: var(--muted); }
+#notice { color: var(--warn); }
+article { background: var(--card); border: 1px solid var(--line); border-radius: .75rem; padding: 1rem; margin-top: 1rem; }
+.release { color: var(--muted); font-size: .875rem; overflow-wrap: anywhere; }
+.reason { color: var(--warn); overflow-wrap: anywhere; }
+.options { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .5rem; }
+.options button { width: 100%; text-align: left; padding: .75rem; }
+.options strong, .options span { display: block; }
+.options span { font-size: .875rem; color: var(--muted); }
+.options .recommended { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.options .confirm { background: var(--danger); color: var(--on-danger); border-color: var(--danger); }
+.options .recommended span, .options .confirm span { color: inherit; }
+.outcome { font-weight: 600; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

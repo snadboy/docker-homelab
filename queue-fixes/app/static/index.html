@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Queue fixes</title>
+  <script src="theme.js"></script>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Queue fixes</h1>
+    <div class="tools">
+      <label class="visually-hidden" for="theme">Theme</label>
+      <select id="theme">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+      <button id="refresh" type="button">Refresh</button>
+    </div>
+  </header>
+  <main>
+    <p id="summary" role="status">Checking Sonarr and Radarr…</p>
+    <p id="notice" role="status" hidden></p>
+    <div id="problems"></div>
+  </main>
+  <template id="problem">
+    <article>
+      <h2></h2>
+      <p class="release"></p>
+      <p class="reason"></p>
+      <p class="why"></p>
+      <ul class="options"></ul>
+      <p class="outcome" role="status" hidden></p>
+    </article>
+  </template>
+  <script src="app.js"></script>
+</body>
+</html>

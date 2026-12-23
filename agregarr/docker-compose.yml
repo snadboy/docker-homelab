@@ -14,6 +14,13 @@ services:
     ports:
       - 7171:7171
     restart: unless-stopped
+    # Apply our code patches (the `agregarr-patches` config below) on every start, so
+    # recreating the container can't lose them. A failed patch is logged and skipped.
+    # Check: docker logs agregarr 2>&1 | grep agregarr-patches
+    command: ["sh", "-c", "node /opt/agregarr-patches.js; exec yarn start"]
+    configs:
+      - source: agregarr-patches
+        target: /opt/agregarr-patches.js
     # 2026-08-14: an unrotated 6.9 GB json log (with a corrupt entry) made
     # `docker logs` silently unreadable past Aug 10 — cap and rotate
     logging:
@@ -25,3 +32,206 @@ services:
 volumes:
   agregarr-data:
     external: true
+
+# Inline because Dockhand sends only this file to arr. Compose interpolates it, so
+# every literal dollar sign in the script is written as two.
+configs:
+  agregarr-patches:
+    content: |
+      // Runs before `yarn start` on every container start. Each step is skipped when
+      // already applied, and reported (never fatal) when an image update moved its anchor.
+      const fs = require('fs');
+      const { execFileSync } = require('child_process');
+      const DIST = '/app/dist/';
+      const log = (msg) => console.log('[agregarr-patches] ' + msg);
+      let failed = 0;
+
+      // steps: [name, marker proving it is applied, anchor to find, text replacing it]
+      function patch(file, steps) {
+        const path = DIST + file;
+        let s;
+        try {
+          s = fs.readFileSync(path, 'utf8');
+        } catch (e) {
+          failed += steps.length;
+          return log('FAILED ' + file + ': ' + e.message);
+        }
+        const original = s;
+        for (const [name, marker, anchor, replacement] of steps) {
+          if (s.includes(marker)) { log('ok      ' + name); continue; }
+          if (!s.includes(anchor)) { failed++; log('FAILED  ' + name + ': anchor not found in ' + file); continue; }
+          s = s.replace(anchor, () => replacement);
+          log('applied ' + name);
+        }
+        if (s === original) return;
+        const tmp = path.replace(/\.js$$/, '.patching.js');
+        try {
+          fs.writeFileSync(tmp, s);
+          execFileSync(process.execPath, ['--check', tmp], { stdio: 'pipe' });
+          fs.renameSync(tmp, path);
+        } catch (e) {
+          failed++;
+          fs.rmSync(tmp, { force: true });
+          log('FAILED  ' + file + ' left unpatched: ' + e.message);
+        }
+      }
+
+      // --- Overlay banners: Sonarr's next airing, season and episode fields ---
+      const airDate = 'nextEpisodeAirDate: nextEpisode?.air_date ?? undefined,';
+      const monitored = `                        return {
+                                  inSonarr: true,
+                                  isMonitored: series.monitored,
+                                  hasFile,`;
+      patch('lib/overlays/OverlayContextBuilder.js', [
+        // sonarrNextAiringDownloaded: the "next" episode already has a file (pre-released boxset)
+        ['sonarrNextAiring context', 'sonarrNextAiring', monitored, monitored + `
+                                  sonarrNextAiring: series.nextAiring,
+                                  sonarrNextSeasonNumber: (series.seasons || []).find((se) => se.statistics && se.statistics.nextAiring === series.nextAiring)?.seasonNumber,
+                                  sonarrNextAiringDownloaded: (() => { if (!series.nextAiring) return false; const se = (series.seasons || []).find((x) => x.statistics && x.statistics.nextAiring === series.nextAiring); return !!(se && se.statistics.episodeFileCount >= se.statistics.totalEpisodeCount); })(),`],
+        // stock episodeNumber falls back to the last episode, which is wrong on a banner
+        ['episodeNumberNext context', 'episodeNumberNext', airDate, airDate + `
+                      episodeNumberNext: nextEpisode?.episode_number ?? undefined,`],
+      ]);
+
+      const merge = '            // Merge contexts: base → release dates → monitoring → explicit overrides';
+      const epNumber = 'episodeNumber: releaseDateInfo.episodeNumber,';
+      patch('lib/overlays/OverlayLibraryService.js', [
+        // Prefer Sonarr's date when TMDB has none or a past one; keep the banner up to
+        // 2 days after air while the file is still missing.
+        ['banner backfill and text fields', 'sonarrNextAiring backfill', merge, `            // sonarrNextAiring backfill: TMDB had no next_episode_to_air
+                  if (monitoringContext.sonarrNextAiringDownloaded) {
+                      delete releaseDateContext.nextEpisodeAirDate;
+                      delete releaseDateContext.daysUntilNextEpisode;
+                      delete releaseDateContext.nextSeasonAirDate;
+                      delete releaseDateContext.daysUntilNextSeason;
+                  }
+                  else if (monitoringContext.sonarrNextAiring && releaseDateContext.daysUntilNextEpisode === undefined) {
+                      const { calculateDaysSince } = await Promise.resolve().then(() => __importStar(require('../../utils/dateHelpers')));
+                      const ds = calculateDaysSince(monitoringContext.sonarrNextAiring);
+                      releaseDateContext.nextEpisodeAirDate = monitoringContext.sonarrNextAiring;
+                      if (ds <= 2) releaseDateContext.daysUntilNextEpisode = Math.max(0, -ds);
+                      if (monitoringContext.sonarrNextSeasonNumber !== undefined) {
+                          releaseDateContext.seasonNumber = monitoringContext.sonarrNextSeasonNumber;
+                      }
+                      // nextSeason backfill: TMDB fully blind -> let banner condition match
+                      if (releaseDateContext.daysUntilNextSeason === undefined) {
+                          releaseDateContext.nextSeasonAirDate = monitoringContext.sonarrNextAiring;
+                          if (ds <= 2) releaseDateContext.daysUntilNextSeason = Math.max(0, -ds);
+                      }
+                  }
+                  // seasonNumberText: always-defined string for "New Season <n>" banners
+                  releaseDateContext.seasonNumberText = (releaseDateContext.seasonNumber !== undefined && releaseDateContext.seasonNumber !== null) ? (' ' + releaseDateContext.seasonNumber) : '';
+                  releaseDateContext.seasonNumberCompact = (releaseDateContext.seasonNumber !== undefined && releaseDateContext.seasonNumber !== null) ? ('' + releaseDateContext.seasonNumber) : '';
+                  releaseDateContext.episodeTag = (releaseDateContext.episodeNumberNext !== undefined && releaseDateContext.episodeNumberNext !== null) ? ('E' + releaseDateContext.episodeNumberNext) : '';
+                  releaseDateContext.hasUnwatchedDownloaded = ((item.leafCount || 0) - (item.viewedLeafCount || 0)) > 0;
+      ` + merge],
+        ['episodeNumberNext mapping', 'episodeNumberNext: releaseDateInfo.episodeNumberNext', epNumber, epNumber + `
+                              episodeNumberNext: releaseDateInfo.episodeNumberNext,`],
+      ]);
+
+      // --- Date formats: "Sunday, July 12" and "Sun, Jul 12" ---
+      const mmmdd = "        case 'MMM DD':";
+      patch('utils/dateHelpers.js', [
+        ['date format DDDD, MMMM D', "'DDDD, MMMM D'", mmmdd, `        case 'DDDD, MMMM D':
+                  return \`\$${dayNameFull.charAt(0) + dayNameFull.slice(1).toLowerCase()}, \$${monthNameFull} \$${day}\`;
+      ` + mmmdd],
+        ['date format DDD, MMM D', "'DDD, MMM D'", mmmdd, `        case 'DDD, MMM D':
+                  return \`\$${dayName.charAt(0) + dayName.slice(1).toLowerCase()}, \$${monthName.charAt(0) + monthName.slice(1).toLowerCase()} \$${day}\`;
+      ` + mmmdd],
+      ]);
+
+      // --- Item order from /app/config/custom-order/<configId>.json (Plex ratingKeys),
+      // --- written by f/plex/jad_lifecycle_tagger. Unlisted items go last.
+      const ordering = `    applyItemOrdering(items, config) {
+      `;
+      const sortOrder = "        const sortOrder = config.sortOrder ?? 'default';";
+      patch('lib/collections/core/BaseCollectionSync.js', [
+        ['custom item order', 'custom-order/', ordering + sortOrder, ordering + `        try {
+                  const orderFile = \`/app/config/custom-order/\$${config.id}.json\`;
+                  if (require('fs').existsSync(orderFile)) {
+                      const order = JSON.parse(require('fs').readFileSync(orderFile, 'utf8'));
+                      const rank = new Map(order.map((rk, i) => [String(rk), i]));
+                      const pos = (it) => rank.get(String(it.ratingKey)) ?? Number.MAX_SAFE_INTEGER;
+                      return [...items].sort((a, b) => pos(a) - pos(b));
+                  }
+              }
+              catch (error) {
+                  logger_1.default.warn(\`custom-order file unreadable for \$${config.name}\`, {
+                      label: \`\$${this.source} Collections\`,
+                      error: error instanceof Error ? error.message : String(error),
+                  });
+              }
+      ` + sortOrder],
+      ]);
+
+      // --- Sonarr tag collections: find shows whose ids disagree between Sonarr, TMDB and Plex ---
+      const warnAnchor = "            // Log warning for series that still don't have TMDB IDs after lookup";
+      patch('lib/collections/sources/sonarr.js', [
+        // The Northumbria Mysteries, PRNZ: their TMDB entries have no TVDB link
+        ["use Sonarr's tmdbId", 'tmdb: series.tmdbId || undefined',
+          "tmdb: undefined, // Sonarr v3 API doesn't reliably provide TMDB IDs",
+          'tmdb: series.tmdbId || undefined, // patched: Sonarr v4 provides tmdbId'],
+        // Great British Bake Off: Sonarr has a duplicate TMDB entry (87012), Plex the real one (34549)
+        ['TVDB second chance', '// patched: tvdb second chance', warnAnchor, `            // patched: tvdb second chance
+                  try {
+                      const retry = [];
+                      const tmdbApi = new themoviedb_1.default();
+                      for (const m of missingItems) {
+                          if (!m.tvdbId) continue;
+                          try {
+                              const r = await tmdbApi.getByExternalId({ externalId: m.tvdbId, type: 'tvdb' });
+                              const alt = r?.tv_results?.[0]?.id;
+                              if (alt && alt !== m.tmdbId) retry.push({ m, alt });
+                          } catch (e) { /* keep as missing */ }
+                      }
+                      if (retry.length > 0) {
+                          const altLookup = await (0, CollectionUtilities_1.findPlexItemsByTmdbIds)(plexClient, retry.map(({ m, alt }) => ({
+                              tmdbId: alt, mediaType: 'tv', title: m.title, year: m.year,
+                          })), targetLibraryId, libraryCache, false);
+                          for (const { m, alt } of retry) {
+                              const plexItem = altLookup.get(\`\$${alt}-tv\`);
+                              if (!plexItem) continue;
+                              missingItems.splice(missingItems.indexOf(m), 1);
+                              mappedItems.push({
+                                  ratingKey: plexItem.ratingKey, title: m.title, type: 'tv',
+                                  tvdbId: m.tvdbId, tmdbId: alt, year: m.year,
+                                  addedAt: plexItem.addedAt, releaseDate: plexItem.releaseDate,
+                                  metadata: { libraryKey: plexItem.libraryKey, tvdbId: m.tvdbId, tmdbId: alt, originalPosition: m.originalPosition },
+                              });
+                              logger_1.default.info(\`Matched "\$${m.title}" via TVDB fallback (Sonarr tmdb \$${m.tmdbId} -> \$${alt})\`, { label: 'Sonarr Tag Collections', configName: config.name });
+                          }
+                      }
+                  } catch (e) {
+                      logger_1.default.warn(\`TVDB second-chance match failed: \$${e}\`, { label: 'Sonarr Tag Collections' });
+                  }
+      ` + warnAnchor],
+        // Eyes on the Prize: Plex lists another series' tmdb:// guid first, and Agregarr reads only the first
+        ['TVDB guid fallback', '// patched: tvdb guid fallback', warnAnchor, `            // patched: tvdb guid fallback
+                  try {
+                      const stillMissing = missingItems.filter((m) => m.tvdbId);
+                      if (stillMissing.length > 0) {
+                          const items = (libraryCache && libraryCache[targetLibraryId]) ||
+                              (await (0, CollectionUtilities_1.prefetchAllLibraryItems)(plexClient, targetLibraryId))[targetLibraryId] || [];
+                          const mapped = new Set(mappedItems.map((i) => String(i.ratingKey)));
+                          for (const m of stillMissing) {
+                              const hits = items.filter((it) => it.Guid && it.Guid.some((g) => g.id === \`tvdb://\$${m.tvdbId}\`));
+                              if (hits.length !== 1 || mapped.has(String(hits[0].ratingKey))) continue;
+                              const plexItem = hits[0];
+                              missingItems.splice(missingItems.indexOf(m), 1);
+                              mapped.add(String(plexItem.ratingKey));
+                              mappedItems.push({
+                                  ratingKey: plexItem.ratingKey, title: m.title, type: 'tv',
+                                  tvdbId: m.tvdbId, tmdbId: m.tmdbId, year: m.year,
+                                  addedAt: plexItem.addedAt, releaseDate: plexItem.releaseDate,
+                                  metadata: { libraryKey: targetLibraryId, tvdbId: m.tvdbId, tmdbId: m.tmdbId, originalPosition: m.originalPosition },
+                              });
+                              logger_1.default.info(\`Matched "\$${m.title}" via TVDB guid (tvdb \$${m.tvdbId} -> rk \$${plexItem.ratingKey})\`, { label: 'Sonarr Tag Collections', configName: config.name });
+                          }
+                      }
+                  } catch (e) {
+                      logger_1.default.warn(\`TVDB guid fallback failed: \$${e}\`, { label: 'Sonarr Tag Collections' });
+                  }
+      ` + warnAnchor],
+      ]);
+
+      log(failed ? 'DONE WITH ' + failed + ' FAILURE(S): Agregarr is starting without them' : 'all patches in place');

@@ -184,6 +184,10 @@ Deploy is then: copy `pwa-appserver/docker-compose.yml` to
 - **PRNZ / TMDB-orphan pipeline**: user created the TMDB entry (330416) + TVDB external id for Project Runway New Zealand; Agregarr's TVDB→TMDB lookup now succeeds, but the **Plex item still has only `tvdb://` in its Guid list** (Plex's cloud metadata lags new TMDB links by days) and Agregarr maps TMDB→Plex by GUID → `mapping completed found:0`. Self-heals when Plex ingests the link; a metadata refresh does NOT force it. Gotcha: with 0 mapped items the sync **refuses to modify the collection** ("No items to create collection from"), stranding stale members — removed Project Runway manually (`DELETE /library/collections/{rk}/children/{itemRk}`).
 - ⚠️ **Agregarr template PUT wipes `applicationCondition` when omitted** (route explicitly nulls it) — a templateData-only PUT left banners condition-less for a day (part of the observed noise). Always send templateData AND applicationCondition together; verify via the PUT **response** (docker-cp'd sqlite reads miss WAL).
 
+**Agregarr code patches** — kept in `agregarr/docker-compose.yml` as the inline config `agregarr-patches` and applied before `yarn start` on every container start, so a recreate or image update can't silently drop them (it did on 2026-12-21, when they were applied by hand with `~/scripts/agregarr-patch.sh` on arr; that script is superseded).
+- Inline because Dockhand sends only the compose file to arr. Compose interpolates it: write every literal `$` in the script as `$$`.
+- A patch whose anchor text moved in a new image is skipped, and Agregarr still starts. After an image update check `docker logs agregarr 2>&1 | grep agregarr-patches` for `FAILED`.
+
 **Sonarr/Radarr → Plex** — both have a *Plex Media Server* Connect (updateLibrary on) so new arrivals/renames/deletes trigger an instant targeted Plex scan. `renameEpisodes`/`renameMovies` both ON. NOTE: for a *bulk* rename, do the renames then ONE full Plex section scan — the per-item burst gets coalesced/dropped by Plex, leaving stale paths (broken playback) until a full rescan.
 
 ---

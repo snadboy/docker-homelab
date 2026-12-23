@@ -1,0 +1,39 @@
+# Queue fixes: Sonarr/Radarr queue problems with fixes to tap. See README.md.
+# Pinned to a build, NOT :latest -- Dockhand only redeploys on a git change, so to ship
+# a new version set this tag to the commit whose push built it.
+# Secret stack env vars held in Dockhand: the *_API_KEY values, HA_TOKEN and ALLOWED_USERS.
+# No host port: DockTail proxies to the container and adds the Tailscale-User-Login header the
+# app trusts, so it must not be reachable any other way.
+services:
+  queue-fixes:
+    image: ghcr.io/snadboy/queue-fixes:fef83fc3ab609b9feccefae36ddc1f9f5ed3ec34
+    container_name: queue-fixes
+    restart: unless-stopped
+    environment:
+      - TZ=America/Chicago
+      - SONARR_URL=http://host-arr.isnadboy.com:8989
+      - SONARR_API_KEY=${SONARR_API_KEY}
+      - RADARR_URL=http://host-arr.isnadboy.com:7878
+      - RADARR_API_KEY=${RADARR_API_KEY}
+      - SABNZBD_URL=http://host-fetch.isnadboy.com:8080
+      - SABNZBD_API_KEY=${SABNZBD_API_KEY}
+      # clears the phone alert once the last problem is fixed
+      - HA_URL=http://192.168.86.224:8123
+      - HA_TOKEN=${HA_TOKEN}
+      # Tailscale logins that may run a fix, comma-separated (empty = nobody)
+      - ALLOWED_USERS=${ALLOWED_USERS}
+    volumes:
+      - queue-fixes-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz', timeout=5)"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+    labels:
+      - "docktail.service.enable=true"
+      - "docktail.service.name=queue-fixes"
+      - "docktail.service.port=8000"
+      - "docktail.service.service-port=443"
+
+volumes:
+  queue-fixes-data:

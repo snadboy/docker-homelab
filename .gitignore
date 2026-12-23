@@ -1,6 +1,7 @@
 *.env
 __pycache__/
 .env
+*.env.bak*
 
 # MCP server droppings (written into whatever cwd the server starts in)
 mcp_ancestry.log

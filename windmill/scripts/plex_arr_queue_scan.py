@@ -36,14 +36,13 @@ logging.basicConfig(level=logging.INFO, format="%(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
 ALERT_KEY = "arr:queue"
-PAGE_URL = "https://queue-fixes.swallow-spectrum.ts.net"
 MAX_LISTED = 6          # downloads named in the alert; the rest become a count
 
 
-def main(
+def main(     # literal defaults only: Windmill passes None for a default that is a name
     dry_run: bool = False,
     recheck_seconds: int = 180,
-    page_url: str = PAGE_URL,
+    page_url: str = "https://queue-fixes.swallow-spectrum.ts.net",
     ha_url: str = "http://192.168.86.224:8123",
 ) -> dict[str, Any]:
     if wmill is None:

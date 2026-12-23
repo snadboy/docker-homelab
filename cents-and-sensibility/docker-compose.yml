@@ -28,6 +28,8 @@ services:
       # "Sign in with Google" for a new device (both empty = no Google button). The secret is a secret
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
       - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
+      # SHA-256 of the token for the read-only /api/lookup/* (empty = lookups off)
+      - LOOKUP_TOKEN_SHA256=${LOOKUP_TOKEN_SHA256:-}
       # Home Assistant webhook for bill reminders on the phone (empty = none). A secret: its id is the key
       - HA_NOTIFY_WEBHOOK_URL=${HA_NOTIFY_WEBHOOK_URL:-}
       # Claude reads attached statements (empty = attach only)

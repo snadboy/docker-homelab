@@ -74,6 +74,8 @@ services:
   # A copy of the data on the NAS, taken once a day after the morning sync: a pg_dump (checked
   # readable, kept 30 days) and the attached files. cents-deploy.sh writes its own dump here before
   # each deploy (predeploy-*), which is what cents-rollback.sh restores.
+  # When both are done it calls an Uptime Kuma push monitor, once a day: no call = the alert. A step
+  # that fails is logged and tried again 30 minutes later.
   cents-backup:
     image: postgres:16-alpine
     container_name: cents-backup
@@ -86,21 +88,62 @@ services:
       - PGUSER=sense
       - PGDATABASE=sense
       - PGPASSWORD=${DB_PASSWORD}
+      # Uptime Kuma push monitor for the nightly backup (empty = no call). A secret: its token is in it
+      - BACKUP_KUMA_PUSH_URL=${BACKUP_KUMA_PUSH_URL:-}
     volumes:
       - /mnt/docker/cents/backups:/backups
       - sense-files:/files:ro
     entrypoint: ["sh", "-c"]
     command:
       - |
+        say() { echo "$$(date -u +%FT%TZ) $$*"; }
+        # Copies each attached file that is missing or different, under a temporary name first, so a
+        # copy that was cut off is noticed and done again.
+        copy_files() {
+          mkdir -p /backups/files && cd /files && find . -type f -exec sh -c '
+            for f; do
+              t="/backups/files/$$f"
+              cmp -s "$$f" "$$t" && continue
+              mkdir -p "$$(dirname "$$t")" && cp "$$f" "$$t.part" && mv "$$t.part" "$$t" || exit 1
+            done' sh {} +
+        }
+        # Tells Uptime Kuma. The address is a secret: wget's own messages (they name it) are dropped.
+        ping_kuma() {
+          for try in 1 2 3; do
+            timeout 30 wget -q -T 10 -O /dev/null "$${BACKUP_KUMA_PUSH_URL%%\?*}?status=up&msg=OK" 2> /dev/null && return 0
+            [ "$$try" = 3 ] || sleep 10
+          done
+          return 1
+        }
+
+        # the day each step was last done; for the dump, its own file says so
+        copied= pinged=
         while :; do
-          f=/backups/nightly-$$(date -u +%F).dump
-          if [ ! -s "$$f" ] && [ "$$(date -u +%H)" -ge 12 ]; then
+          day=$$(date -u +%F)
+          f=/backups/nightly-$$day.dump
+          if [ "$$(date -u +%H)" -lt 12 ]; then sleep 1800; continue; fi
+          if [ ! -s "$$f" ]; then
             if pg_dump -Fc -f "$$f.part" && pg_restore -l "$$f.part" > /dev/null && mv "$$f.part" "$$f"; then
-              echo "$$(date -u +%FT%TZ) dumped $$f ($$(du -h "$$f" | cut -f1))"
-              mkdir -p /backups/files && cp -ru /files/. /backups/files/
+              say "dumped $$f ($$(du -h "$$f" | cut -f1))"
               find /backups -maxdepth 1 -name 'nightly-*.dump' -mtime +30 -delete
             else
-              echo "$$(date -u +%FT%TZ) DUMP FAILED"
+              say "DUMP FAILED"
+            fi
+          fi
+          if [ -s "$$f" ] && [ "$$copied" != "$$day" ]; then
+            if (copy_files); then
+              copied=$$day
+              say "attached files copied"
+            else
+              say "FILE COPY FAILED"
+            fi
+          fi
+          if [ -s "$$f" ] && [ "$$copied" = "$$day" ] && [ "$$pinged" != "$$day" ] && [ -n "$$BACKUP_KUMA_PUSH_URL" ]; then
+            if ping_kuma; then
+              pinged=$$day
+              say "told Uptime Kuma"
+            else
+              say "PING FAILED"
             fi
           fi
           sleep 1800

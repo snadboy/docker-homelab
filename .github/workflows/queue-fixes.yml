@@ -1,0 +1,37 @@
+name: queue-fixes image
+
+on:
+  push:
+    # main ships it; a claude/** branch build is what a PR pins before it merges
+    branches: [main, "claude/**"]
+    paths: ["queue-fixes/app/**", "queue-fixes/tests/**", "queue-fixes/Dockerfile", "queue-fixes/requirements.txt", ".github/workflows/queue-fixes.yml"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Test
+        working-directory: queue-fixes
+        run: |
+          pip install -q -r requirements.txt pytest
+          python -m pytest -q
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: queue-fixes
+          push: true
+          tags: |
+            ghcr.io/snadboy/queue-fixes:${{ github.sha }}
+            ${{ github.ref == 'refs/heads/main' && 'ghcr.io/snadboy/queue-fixes:latest' || '' }}
+          labels: org.opencontainers.image.source=https://github.com/snadboy/docker-homelab

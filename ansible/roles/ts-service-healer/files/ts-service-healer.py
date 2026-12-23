@@ -65,8 +65,8 @@ FAIL_THRESHOLD = int(os.environ.get("FAIL_THRESHOLD", "3"))
 COOLDOWN_S = int(os.environ.get("COOLDOWN_S", "5400"))       # 90 min
 PROBE_TIMEOUT = float(os.environ.get("PROBE_TIMEOUT", "12"))
 PROBE_RETRY_DELAY = float(os.environ.get("PROBE_RETRY_DELAY", "3"))
-GOTIFY_URL = os.environ.get("GOTIFY_URL", "")
-GOTIFY_TOKEN = os.environ.get("GOTIFY_TOKEN", "")
+HASS_SERVER = os.environ.get("HASS_SERVER", "")
+HASS_TOKEN = os.environ.get("HASS_TOKEN", "")
 DRY_RUN = os.environ.get("DRY_RUN", "0") == "1" or "--dry-run" in sys.argv
 
 SSH = ["ssh", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
@@ -209,17 +209,19 @@ def backend_up(host, target):
     return bool(code) and code != "000"
 
 
-def notify(title, message, priority=5):
-    if not (GOTIFY_URL and GOTIFY_TOKEN):
+def notify(key, title, message, service="notify", **extra):
+    """SB Notify in Home Assistant. If HA is down the journal still has the event,
+    and a problem that persists is raised again on the next 5-minute run."""
+    if not (HASS_SERVER and HASS_TOKEN):
         return
     try:
-        data = urllib.parse.urlencode({"title": title, "message": message,
-                                       "priority": priority}).encode()
+        data = json.dumps({"key": f"ts-healer:{key}", "title": title, "message": message, **extra}).encode()
         urllib.request.urlopen(
-            urllib.request.Request(f"{GOTIFY_URL}/message?token={GOTIFY_TOKEN}",
-                                   data=data, method="POST"), timeout=10)
+            urllib.request.Request(f"{HASS_SERVER.rstrip('/')}/api/services/sb_notify/{service}", data=data, method="POST",
+                                   headers={"Authorization": f"Bearer {HASS_TOKEN}",
+                                            "Content-Type": "application/json"}), timeout=10)
     except Exception as e:
-        log(f"gotify notify failed: {e}")
+        log(f"sb_notify failed: {e}")
 
 
 def load_state():
@@ -313,9 +315,10 @@ def main():
         if since < COOLDOWN_S:
             log(f"{host}: {len(svcs)} dark service(s) but restarted "
                 f"{int(since / 60)}m ago (cooldown {COOLDOWN_S // 60}m) — holding off")
-            notify("TS healer: still dark, in cooldown",
+            notify(host, "TS healer: still dark, in cooldown",
                    f"{host}: {', '.join(svcs)} dark; last restart {int(since/60)}m ago. "
-                   f"Manual look needed if this persists.", priority=7)
+                   f"Manual look needed if this persists.",
+                   service="raise", severity="warning", source="ts-healer", ttl=1800)
             continue
 
         msg = (f"{host}: {', '.join(svcs)} advertised + backend healthy but dark for "
@@ -330,12 +333,13 @@ def main():
                             "--collect systemctl restart tailscaled")
             if out is None:
                 log(f"{host}: restart command FAILED")
-                notify("TS healer: restart failed", msg, priority=8)
+                notify(host, "TS healer: restart failed", msg,
+                       service="raise", severity="warning", source="ts-healer", ttl=1800)
                 continue
             last_restart[host] = now
             for svc in svcs:
                 dark_counts.pop(svc, None)
-            notify("TS healer: restarted tailscaled", msg, priority=6)
+            notify(f"{host}:restart", "TS healer: restarted tailscaled", msg, ttl=86400)
         acted = True
         break                                  # at most one host per run
 

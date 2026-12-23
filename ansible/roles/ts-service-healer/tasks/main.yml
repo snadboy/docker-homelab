@@ -20,9 +20,9 @@
       COOLDOWN_S={{ ts_healer_cooldown_s }}
       PROBE_TIMEOUT={{ ts_healer_probe_timeout }}
       PROBE_RETRY_DELAY={{ ts_healer_probe_retry_delay }}
-      GOTIFY_URL={{ ts_healer_gotify_url }}
-      GOTIFY_TOKEN={{ ts_healer_gotify_token }}
-  no_log: true          # contains the Gotify token
+      HASS_SERVER={{ ts_healer_hass_server }}
+      HASS_TOKEN={{ ts_healer_hass_token }}
+  no_log: true          # contains the Home Assistant token
 
 - name: Install healer service + timer
   copy:

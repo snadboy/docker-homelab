@@ -32,13 +32,13 @@ ts_healer_ssh_user: snadboy
 ts_healer_fail_threshold: 3
 
 # Minimum seconds between restarts of the SAME host. Stops a host that stays broken
-# from becoming a restart loop; when tripped the healer escalates to Gotify instead.
+# from becoming a restart loop; when tripped the healer raises an SB Notify alert instead.
 ts_healer_cooldown_s: 5400        # 90 min
 
 ts_healer_probe_timeout: 12
 ts_healer_probe_retry_delay: 3
 
-# Gotify (same app token the rest of the homelab uses). Sourced from the
+# Home Assistant, for SB Notify alerts (replaced Gotify 2026-12-22). Sourced from the
 # environment at deploy time — never commit the token.
-ts_healer_gotify_url: "{{ lookup('env', 'GOTIFY_URL') }}"
-ts_healer_gotify_token: "{{ lookup('env', 'GOTIFY_TOKEN') }}"
+ts_healer_hass_server: "{{ lookup('env', 'HASS_SERVER') }}"
+ts_healer_hass_token: "{{ lookup('env', 'HASS_TOKEN') }}"

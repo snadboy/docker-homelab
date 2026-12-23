@@ -188,6 +188,10 @@ Deploy is then: copy `pwa-appserver/docker-compose.yml` to
 - Inline because Dockhand sends only the compose file to arr. Compose interpolates it: write every literal `$` in the script as `$$`.
 - A patch whose anchor text moved in a new image is skipped, and Agregarr still starts. After an image update check `docker logs agregarr 2>&1 | grep agregarr-patches` for `FAILED`.
 
+**queue-fixes** (`queue-fixes/`, source and stack; bedrock, env 11) — page at `queue-fixes.swallow-spectrum.ts.net` listing Sonarr/Radarr queue problems with fixes to tap (added 2026-12-22)
+- Acts only on a tap by a login in `ALLOWED_USERS`: import anyway, block and search, remove, resume, check again. A "why did this download vanish?" question may be one of these: every fix is in `/data/logs/queue-fixes.log`.
+- Rules and recommendations are in `queue-fixes/app/problems.py`; shipping a change means bumping the pinned image SHA (see its README).
+
 **Sonarr/Radarr → Plex** — both have a *Plex Media Server* Connect (updateLibrary on) so new arrivals/renames/deletes trigger an instant targeted Plex scan. `renameEpisodes`/`renameMovies` both ON. NOTE: for a *bulk* rename, do the renames then ONE full Plex section scan — the per-item burst gets coalesced/dropped by Plex, leaving stale paths (broken playback) until a full rescan.
 
 ---
@@ -286,7 +290,7 @@ question is usually one of them, not a person:
 | 2 h | `f/plex/plex_dup_merge` · `f/plex/recently_added` |
 | 3×/day | `f/plex/maintainerr_edition_pill_sync` · `f/plex/maintainerr_partial_watch_guard` |
 | daily 04:30 | `f/plex/maintenance` |
-| daily 07:00 CT | `f/plex/arr_queue_scan` (read-only: SB Notify alert `arr:queue` when a Sonarr/Radarr download is flagged, paused or stuck 24 h; silent when clean) |
+| daily 07:00 CT | `f/plex/arr_queue_scan` (read-only: SB Notify alert `arr:queue` when a Sonarr/Radarr download is flagged, paused or stuck 24 h; silent when clean). Reads the `queue-fixes` page) |
 
 Plus `plex-stereo` every 6 h on the Plex LXC (adds AAC 2.0 to new multichannel-only
 media), and Maintainerr's own auto-delete rules. Check

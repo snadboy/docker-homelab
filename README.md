@@ -6,7 +6,7 @@ Docker Compose stacks for the homelab, deployed via [Dockhand](https://github.co
 
 | Host | Stacks |
 |------|--------|
-| **utilities** | actual-budget, dockhand, peanut, firefly-iii, gotify, homepage, semaphore, status-dashboard, termix, uptime-kuma |
+| **utilities** | actual-budget, dockhand, peanut, firefly-iii, homepage, semaphore, status-dashboard, termix, uptime-kuma |
 | **arr** | agregarr, bazarr, lidarr, maintainerr, overseerr, prowlarr, radarr, sonarr, tautulli, tracearr |
 | **fetch** | sabnzbd |
 | **bedrock** | pulse, cube-loop, sb-save |
@@ -64,7 +64,6 @@ Docker Compose stacks for the homelab, deployed via [Dockhand](https://github.co
 
 | Stack | Host | Description |
 |-------|------|-------------|
-| `gotify/` | utilities | Push notification server |
 
 ### Utilities / Tools
 

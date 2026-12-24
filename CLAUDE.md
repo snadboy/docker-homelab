@@ -12,7 +12,7 @@ Stacks are managed by **Dockhand** (hawser agents on each host). Push to git →
 
 | Host | Dockhand Env ID | Connection | Key Stacks |
 |------|-----------------|------------|------------|
-| utilities | 1 ("Utilities") | local socket — Dockhand runs on utilities itself, no agent needed | semaphore, uptime-kuma, dockhand, gotify, homepage, beszel hub |
+| utilities | 1 ("Utilities") | local socket — Dockhand runs on utilities itself, no agent needed | semaphore, uptime-kuma, dockhand, homepage, beszel hub |
 | arr | 3 | hawser-edge agent | sonarr, radarr, lidarr, prowlarr, overseerr, tautulli, agregarr, tracearr, bazarr, maintainerr |
 | plex | 8 | hawser-edge agent | plex |
 | bedrock | 11 | hawser-edge agent | stirling-pdf, the SB game/PWA stacks (sb-todos, sb-save, cube-loop, …), **selphy-studio** (id 44, added 2026-12-12; needs LAN access to the SELPHY printer) — pwa-appserver/windmill/pulse are NOT Dockhand stacks, see the warning below |

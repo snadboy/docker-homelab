@@ -500,7 +500,8 @@ HOME_CATEGORIES = [
     ("Network & storage", ["unifi", "wan-pin", "connector", "technitium",
                            "media", "unas-able", "unas-baker"]),
     ("Automation & workflows", ["semaphore", "windmill"]),
-    ("Apps & personal", ["sbtodos", "snaps", "pkdb", "pkdb-app", "pwa", "claude", "aoe", "actual",
+    ("Apps & personal", ["sbtodos", "snaps", "pkdb", "pkdb-app", "pwa", "claude", "projects-overview",
+                         "aoe", "actual",
                          "firefly", "firefly-import", "cents", "simplefin", "termix", "pdf",
                          "podcast-studio"]),
     ("Games", ["cubeloop", "sbsave"]),
@@ -518,6 +519,7 @@ PODCAST_STUDIO_ICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 
 # tagged External, never probed and not counted in the "N of M serving" pill.
 HOME_LINKS = {
     "simplefin": ("https://beta-bridge.simplefin.org/", "SimpleFIN Bridge - bank connections for Sense and Firefly"),
+    "projects-overview": ("https://claude.ai/artifact/ND7xvCBBvKqaDgKyturaZA", "Claude projects and their threads, daily"),
 }
 
 HOME_META = {
